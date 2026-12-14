@@ -869,26 +869,33 @@ def _build_reports(
         "",
         "**Last public-data cycle:** " + utc_string(server_ms),
         "**Forward activation / first execution:** " + str(state.get("activation_time_utc") or "not started"),
-        "**Last signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
+        "**Last weekly signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
+        "**Last completed weekly candle open:** " + str((state.get("last_decision") or {}).get("signal_bar_open_utc") or "not yet processed"),
         "**Last paper execution:** " + str((state.get("last_decision") or {}).get("execution_time_utc") or "not yet executed"),
-        "**Signal-to-execution delay:** " + (
+        "**Weekly signal-to-execution delay:** " + (
             format(float((state.get("last_decision") or {}).get("execution_delay_ms")) / 3_600_000, ".2f") + " hours"
             if (state.get("last_decision") or {}).get("execution_delay_ms") is not None else "not available"
         ),
-        "**Last processed daily close:** " + (
-            utc_string(int(state["last_processed_bar_ms"])) if state["last_processed_bar_ms"] else "not yet processed"
+        "**Last processed weekly close:** " + (
+            utc_string(int(state["last_processed_week_ms"])) if state.get("last_processed_week_ms") else "not yet processed"
         ),
+        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Week1 close
         "**Marking:** " + mark_status,
         "",
         "## Strategy",
         "",
-        "60 completed daily returns; top 30% Sortino longs and top 30% inverted-return Sortino shorts; equal-notional 1.0x NAV long + 1.0x NAV short; daily rebalance. No positive-score gate. Funding is realized cash flow only.",
+        "60 completed weekly returns; long only the highest ordinary-return Sortino rank and short only the lowest ordinary-return Sortino rank; exactly one USDT perpetual per side. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. Equal exposure is 1.0x NAV long plus 1.0x NAV short. The inverse-volatility pair is weighted across both selected assets using inverse 30-week volatility, normalized to 2.0x gross, then multiplied by a common scalar to match the equal path's trailing 60-week return volatility. Funding is realized cash flow only.",
         "",
         "## Portfolio paths",
         "",
         "| Metric | Equal exposure | Risk-matched inverse volatility |",
         "|---|---:|---:|",
     ]
+    if state.get("previous_strategy_id") and not state.get("last_decision"):
+        lines += [
+            "",
+            "**Strategy transition:** the prior daily multi-contract book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; the old positions are then closed with fresh marks and observed funding before the new two-contract book is opened.",
+        ]
     metric_rows = {}
     for name, label in (("equal", "Equal exposure"), ("inverse_vol", "Risk-matched inverse volatility")):
         path_state = state["paths"][name]
@@ -934,9 +941,31 @@ def _build_reports(
             "- Signal-ready contracts: " + str(breadth.get("signal_ready", 0)),
             "- Long / short selections: " + str(breadth.get("long_count", 0)) + " / " + str(breadth.get("short_count", 0)),
             "- Excluded for candle readiness/errors: " + str(breadth.get("not_ready", 0)),
-            "- Inverse-volatility risk match: " + (
-                format(float(breadth["risk_match_multiplier"]), ".4f") + "x"
+            "- Weekly ranking: " + str(breadth.get("selection_method", "not available")),
+            "- Selected bullish / bearish contracts: " + str(breadth.get("long_symbols", [])) + " / " + str(breadth.get("short_symbols", [])),
+            "- Inverse-volatility common leverage multiplier: " + (
+                format(float(breadth["risk_match_multiplier"]), ".6f") + "x"
                 if breadth.get("risk_match_multiplier") is not None else str(breadth.get("inverse_vol_reason", "not available"))
+            ),
+        ]
+    risk_details = state["paths"]["inverse_vol"].get("risk_diagnostics", {})
+    if risk_details:
+        lines += [
+            "- Equal-path 60-week portfolio return stdev target: " + (
+                format(float(risk_details["target_equal_60w_return_stdev"]), ".8f")
+                if risk_details.get("target_equal_60w_return_stdev") is not None else "not available"
+            ),
+            "- Inverse-volatility 60-week stdev before common leverage: " + (
+                format(float(risk_details["unscaled_inverse_vol_60w_return_stdev"]), ".8f")
+                if risk_details.get("unscaled_inverse_vol_60w_return_stdev") is not None else "not available"
+            ),
+            "- Inverse-volatility 60-week stdev after common leverage: " + (
+                format(float(risk_details["scaled_inverse_vol_60w_return_stdev"]), ".8f")
+                if risk_details.get("scaled_inverse_vol_60w_return_stdev") is not None else "not available"
+            ),
+            "- Absolute risk-match error: " + (
+                format(float(risk_details["risk_match_error_pct"]), ".6f") + "%"
+                if risk_details.get("risk_match_error_pct") is not None else "not available"
             ),
         ]
     lines += [
@@ -954,7 +983,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Funding uses observed MEXC settlement events and an entry-notional proxy; settlements are reconciled at the next daily close, so intraday snapshots can lag funding recognition until reconciliation. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Weekly holdings change only on the first scheduled five-minute workflow after each completed MEXC Week1 candle; other workflow events mark the open book but do not trade. Funding uses observed MEXC settlement events and an entry-notional proxy; settlements are reconciled at the next weekly close, so intraperiod snapshots can temporarily lag funding recognition. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
