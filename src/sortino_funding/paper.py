@@ -347,7 +347,7 @@ def _history_path(data_root: Path, symbol: str, interval: str = "Week1") -> Path
 def _refresh_candles(
     client: MEXCPublicClient, data_root: Path, symbol: str,
     latest_bar_open_ms: int, listing_time_ms: int | None = None,
-    interval: str = "Week1", bar_ms: int = WEEK_MS, anchor_ms: int = WEEK_ANCHOR_MS,
+    interval: str = "Day1", bar_ms: int = DAY_MS, anchor_ms: int = 0,
 ) -> tuple[list[dict[str, Any]], str | None]:
     path = _history_path(data_root, symbol, interval)
     rows = _read_candles(path)
@@ -929,14 +929,14 @@ def _build_reports(
         "",
         "**Last public-data cycle:** " + utc_string(server_ms),
         "**Forward activation / first execution:** " + str(state.get("activation_time_utc") or "not started"),
-        "**Last weekly signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
-        "**Last completed weekly candle open:** " + str((state.get("last_decision") or {}).get("signal_bar_open_utc") or "not yet processed"),
+        "**Last daily signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
+        "**Last completed daily candle open:** " + str((state.get("last_decision") or {}).get("signal_bar_open_utc") or "not yet processed"),
         "**Last paper execution:** " + str((state.get("last_decision") or {}).get("execution_time_utc") or "not yet executed"),
         "**Weekly signal-to-execution delay:** " + (
             format(float((state.get("last_decision") or {}).get("execution_delay_ms")) / 3_600_000, ".2f") + " hours"
             if (state.get("last_decision") or {}).get("execution_delay_ms") is not None else "not available"
         ),
-        "**Last processed weekly close:** " + (
+        "**Last processed daily close:** " + (
             utc_string(int(state["last_processed_week_ms"])) if state.get("last_processed_week_ms") else "not yet processed"
         ),
         "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Week1 close",
@@ -993,7 +993,7 @@ def _build_reports(
     if state.get("previous_strategy_id") and not state.get("last_decision"):
         lines += [
             "",
-            "**Strategy transition:** the prior book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the funding-adjusted two-contract book is opened.",
+            "**Strategy transition:** the prior book remains open until the first scheduled workflow after a completed daily close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the two-contract funding-filtered book is opened.",
         ]
     if breadth:
         lines += [
@@ -1043,7 +1043,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Weekly holdings change only on the first scheduled five-minute workflow after each completed MEXC Week1 candle; other workflow events mark the open book but do not trade. Historical selection uses complete observed funding settlements across the 60 weekly close-to-close return intervals. Funding is converted to a return contribution using the cumulative settlement rates as a constant-notional proxy: positive rates reduce long returns and increase short returns, while negative rates reverse the effect. Forward funding cash flow on held positions is reconciled separately using the entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only; the current funding-rate sign is an eligibility filter (negative for an intended long receiver, positive for an intended short receiver), with each contract's next settlement required to fall before the next daily rebalance. Current rates are dynamic indicators, not guaranteed settlement rates. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
@@ -1068,7 +1068,7 @@ def run_cycle(
     client: MEXCPublicClient | None = None,
     event_name: str = "manual",
 ) -> dict[str, Any]:
-    """Run one five-minute mark cycle; only scheduled polls may consume a new weekly close."""
+    """Run one five-minute mark cycle; only scheduled polls may consume a new daily close."""
     market_root = Path(market_data_dir)
     state_root = Path(paper_state_dir)
     report_root = Path(report_dir)
@@ -1129,7 +1129,7 @@ def run_cycle(
         )
         breadth = state.get("latest_breadth")
 
-    # Five-minute polling continues to mark the open shadow book between weekly decisions.
+    # Five-minute polling continues to mark the open shadow book between daily decisions.
     ticker_map = client.tickers()
     server_ms = client.server_time_ms()
     marks_complete, mark_status, marked = _mark_paths(state, ticker_map, server_ms)
