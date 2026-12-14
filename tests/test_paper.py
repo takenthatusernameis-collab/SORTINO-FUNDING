@@ -9,6 +9,9 @@ from pathlib import Path
 
 from sortino_funding.paper import (
     DAY_MS,
+    WEEK_MS,
+    _latest_completed_week_open_ms,
+    _weekly_decision_due,
     _close_positions,
     _ensure_snapshot_file,
     _history_path,
@@ -23,6 +26,18 @@ from sortino_funding.paper import (
 )
 
 
+    def test_weekly_decisions_only_run_on_scheduled_poll_after_close(self):
+        decision_time = 1_800_000_000_000
+        self.assertTrue(_weekly_decision_due("schedule", 0, decision_time))
+        self.assertFalse(_weekly_decision_due("push", 0, decision_time))
+        self.assertFalse(_weekly_decision_due("workflow_dispatch", 0, decision_time))
+        self.assertFalse(_weekly_decision_due("schedule", decision_time, decision_time))
+
+    def test_latest_completed_week_is_monday_anchored(self):
+        monday_open = 1_800_000_000_000
+        week_after_close = monday_open + WEEK_MS + 5_000
+        self.assertEqual(_latest_completed_week_open_ms(week_after_close), monday_open)
+
 class SortinoSignalTests(unittest.TestCase):
     def make_rows(self, returns: list[float], start: int = 1_700_000_000_000):
         closes = [100.0]
@@ -30,7 +45,7 @@ class SortinoSignalTests(unittest.TestCase):
             closes.append(closes[-1] * (1.0 + value))
         return [
             {
-                "timestamp_ms": start + index * DAY_MS,
+                "timestamp_ms": start + index * WEEK_MS,
                 "close": close,
             }
             for index, close in enumerate(closes)
@@ -38,7 +53,7 @@ class SortinoSignalTests(unittest.TestCase):
 
     def test_sortino_zero_downside_is_signed_infinity(self):
         self.assertEqual(sortino_score([0.01] * 60), math.inf)
-        self.assertEqual(sortino_score([-0.01] * 60), -math.sqrt(365.0))
+        self.assertEqual(sortino_score([-0.01] * 60), -math.sqrt(52.0))
         self.assertEqual(sortino_score([0.0] * 60), 0.0)
 
     def test_sortino_uses_downside_rms_over_all_observations(self):
@@ -48,7 +63,7 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertAlmostEqual(sortino_score(values), mean / downside_rms * math.sqrt(365.0))
 
     def test_signal_requires_61_consecutive_closes(self):
-        rows = self.make_rows([0.001] * 60)
+        rows = self.make_rows([0.001 + 0.0001 * math.sin(i / 3.0) for i in range(60)])
         self.assertIsNotNone(build_signal(rows, "ABC_USDT"))
         rows[20]["timestamp_ms"] += 1
         self.assertIsNone(build_signal(rows, "ABC_USDT"))
@@ -251,24 +266,29 @@ class InverseVolatilityTests(unittest.TestCase):
     def test_inverse_vol_weights_are_risk_matched_to_equal_path(self):
         base = [0.001 * math.sin(i / 3.0) + 0.002 for i in range(60)]
         candidates = [
-            {"symbol": "L1", "returns": [x * 0.5 for x in base], "volatility_30d": 0.01},
-            {"symbol": "L2", "returns": [x * 2.0 for x in base], "volatility_30d": 0.04},
-            {"symbol": "S1", "returns": [-x * 0.8 for x in base], "volatility_30d": 0.02},
-            {"symbol": "S2", "returns": [-x * 1.6 for x in base], "volatility_30d": 0.04},
+            {"symbol": "L1", "returns": [x * 0.5 for x in base], "volatility_30w": 0.01},
+            {"symbol": "S1", "returns": [-x * 0.8 for x in base], "volatility_30w": 0.02},
         ]
-        long_w, short_w, scale, reason = inverse_volatility_weights(candidates[:2], candidates[2:])
+        long_w, short_w, scale, reason = inverse_volatility_weights(candidates[:1], candidates[1:])
         self.assertIsNone(reason)
         self.assertIsNotNone(scale)
-        self.assertAlmostEqual(sum(long_w.values()), 1.0)
-        self.assertAlmostEqual(sum(short_w.values()), 1.0)
-        self.assertGreater(scale, 0)
-        alt_gross = sum(long_w.values()) * scale + sum(short_w.values()) * scale
-        self.assertGreater(alt_gross, 0)
+        self.assertAlmostEqual(sum(long_w.values()) + sum(short_w.values()), 2.0)
+        equal_series = [a - b for a, b in zip(candidates[0]["returns"], candidates[1]["returns"])]
+        inv_series = [
+            long_w["L1"] * a - short_w["S1"] * b
+            for a, b in zip(candidates[0]["returns"], candidates[1]["returns"])
+        ]
+        self.assertAlmostEqual(
+            statistics.pstdev([x * scale for x in inv_series]),
+            statistics.pstdev(equal_series),
+            places=12,
+        )
+        self.assertAlmostEqual((long_w["L1"] + short_w["S1"]) * scale, 2.0 * scale)
 
     def test_zero_volatility_disables_only_alternative_path(self):
         candidates = [
-            {"symbol": "L1", "returns": [0.001] * 60, "volatility_30d": 0.0},
-            {"symbol": "S1", "returns": [-0.001] * 60, "volatility_30d": 0.01},
+            {"symbol": "L1", "returns": [0.001] * 60, "volatility_30w": 0.0},
+            {"symbol": "S1", "returns": [-0.001] * 60, "volatility_30w": 0.01},
         ]
         long_w, short_w, scale, reason = inverse_volatility_weights(candidates[:1], candidates[1:])
         self.assertIsNone(long_w)
