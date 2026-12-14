@@ -45,6 +45,16 @@
 - Excluded for candle readiness/errors: 151
 - Inverse-volatility risk match: 0.8301x
 
+## Equity curves
+
+### Equal exposure
+
+![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)
+
+### Risk-matched inverse volatility
+
+![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)
+
 ## Interpretation boundary
 
 This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Funding uses observed MEXC settlement events and an entry-notional proxy; settlements are reconciled at the next daily close, so intraday snapshots can lag funding recognition until reconciliation. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
