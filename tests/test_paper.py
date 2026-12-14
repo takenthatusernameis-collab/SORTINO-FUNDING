@@ -304,6 +304,8 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
+            self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
+            self.assertIn("Drawdown", (reports / "inverse_volatility_equity_curve.svg").read_text())
 
 
 if __name__ == "__main__":

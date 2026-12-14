@@ -520,6 +520,7 @@ def _append_snapshot(path: Path, row: dict[str, Any]) -> None:
 
 
 def _svg_curve(snapshot_path: Path, output_path: Path, nav_key: str, dd_key: str, title: str) -> None:
+    """Render NAV and drawdown as separate, time-aligned panels."""
     rows = []
     if snapshot_path.exists():
         with snapshot_path.open(newline="", encoding="utf-8") as handle:
@@ -528,36 +529,49 @@ def _svg_curve(snapshot_path: Path, output_path: Path, nav_key: str, dd_key: str
     for row in rows:
         try:
             nav = float(row[nav_key])
-            dd = float(row[dd_key])
-            if math.isfinite(nav) and math.isfinite(dd):
-                points.append((nav, dd))
+            drawdown = float(row[dd_key])
+            if math.isfinite(nav) and math.isfinite(drawdown):
+                points.append((nav, drawdown))
         except (KeyError, TypeError, ValueError):
             continue
     width, height, margin = 960, 440, 42
     if not points:
         points = [(INITIAL_NAV, 0.0)]
-    lo, hi = min(x[0] for x in points), max(x[0] for x in points)
-    if hi <= lo:
-        hi = lo + 1.0
-    ylo, yhi = min(x[1] for x in points), max(x[1] for x in points)
-    if yhi <= ylo:
-        ylo -= 0.01
-        yhi += 0.01
-    coords = []
-    for index, (nav, dd) in enumerate(points):
+    nav_lo = min(point[0] for point in points)
+    nav_hi = max(point[0] for point in points)
+    if nav_hi <= nav_lo:
+        nav_lo -= 1.0
+        nav_hi += 1.0
+    dd_lo = min(point[1] for point in points)
+    dd_hi = max(point[1] for point in points)
+    if dd_hi <= dd_lo:
+        dd_lo -= 0.01
+        dd_hi += 0.01
+
+    nav_coords = []
+    dd_coords = []
+    for index, (nav, drawdown) in enumerate(points):
         x = margin + (width - 2 * margin) * index / max(1, len(points) - 1)
-        y = height - margin - (height - 2 * margin) * (nav - lo) / (hi - lo)
-        coords.append(str(round(x, 2)) + "," + str(round(y, 2)))
-    nav_points = " ".join(coords)
+        nav_y = 232 - (180 * (nav - nav_lo) / (nav_hi - nav_lo))
+        dd_y = 392 - (104 * (drawdown - dd_lo) / (dd_hi - dd_lo))
+        nav_coords.append(str(round(x, 2)) + "," + str(round(nav_y, 2)))
+        dd_coords.append(str(round(x, 2)) + "," + str(round(dd_y, 2)))
+
     latest_nav = points[-1][0]
     latest_dd = points[-1][1]
+    zero_y = 392 - (104 * (0.0 - dd_lo) / (dd_hi - dd_lo))
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440">'
         '<rect width="100%" height="100%" fill="white"/>'
         '<text x="42" y="25" font-family="Arial" font-size="17" font-weight="bold">' + title + '</text>'
-        '<line x1="42" y1="398" x2="918" y2="398" stroke="#999"/>'
-        '<line x1="42" y1="42" x2="42" y2="398" stroke="#999"/>'
-        '<polyline fill="none" stroke="#1769aa" stroke-width="2.2" points="' + nav_points + '"/>'
+        '<text x="42" y="45" font-family="Arial" font-size="12">Equity (USDT)</text>'
+        '<line x1="42" y1="232" x2="918" y2="232" stroke="#999"/>'
+        '<line x1="42" y1="52" x2="42" y2="232" stroke="#999"/>'
+        '<polyline fill="none" stroke="#1769aa" stroke-width="2.2" points="' + " ".join(nav_coords) + '"/>'
+        '<text x="42" y="270" font-family="Arial" font-size="12">Drawdown</text>'
+        '<line x1="42" y1="' + format(zero_y, ".2f") + '" x2="918" y2="' + format(zero_y, ".2f") + '" stroke="#999" stroke-dasharray="4 3"/>'
+        '<line x1="42" y1="286" x2="42" y2="398" stroke="#999"/>'
+        '<polyline fill="none" stroke="#b45309" stroke-width="2" points="' + " ".join(dd_coords) + '"/>'
         '<text x="42" y="423" font-family="Arial" font-size="11">First snapshot</text>'
         '<text x="918" y="423" text-anchor="end" font-family="Arial" font-size="11">Latest snapshot</text>'
         '<text x="918" y="25" text-anchor="end" font-family="Arial" font-size="13">NAV '
@@ -565,7 +579,6 @@ def _svg_curve(snapshot_path: Path, output_path: Path, nav_key: str, dd_key: str
         '</svg>'
     )
     output_path.write_text(svg + "\n", encoding="utf-8")
-
 
 def _build_reports(
     state: dict[str, Any], snapshot_path: Path, report_dir: Path,
