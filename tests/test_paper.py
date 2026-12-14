@@ -59,6 +59,12 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertEqual(sortino_score([-0.01] * 60), -math.sqrt(365.0))
         self.assertEqual(sortino_score([0.0] * 60), 0.0)
 
+    def test_json_score_serializes_signed_infinity_without_losing_sortino_value(self):
+        from sortino_funding.paper import _json_score
+        self.assertEqual(_json_score(math.inf), "Infinity")
+        self.assertEqual(_json_score(-math.inf), "-Infinity")
+        self.assertEqual(_json_score(1.25), 1.25)
+
     def test_sortino_uses_downside_rms_over_all_observations(self):
         values = [0.01] * 59 + [-0.02]
         mean = sum(values) / 60
