@@ -747,8 +747,7 @@ def _trade_records_for_path(
 
 
 def _portfolio_detail_lines(
-    path_name: str, path_label: str, path_state: dict[str, Any],
-    initial_nav: float, events: list[dict[str, Any]],
+    path_name: str, path_state: dict[str, Any], events: list[dict[str, Any]],
 ) -> list[str]:
     """Build readable exposure and recent-trade sections for one paper path."""
     positions = path_state.get("positions", [])
@@ -904,13 +903,13 @@ def _build_reports(
         "### Equal exposure", "",
         "![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)",
     ]
-    lines += _portfolio_detail_lines("equal", "Equal exposure", state["paths"]["equal"], float(state["initial_nav"]), trade_events)
+    lines += _portfolio_detail_lines("equal", state["paths"]["equal"], trade_events)
     lines += [
         "",
         "### Risk-matched inverse volatility", "",
         "![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)",
     ]
-    lines += _portfolio_detail_lines("inverse_vol", "Risk-matched inverse volatility", state["paths"]["inverse_vol"], float(state["initial_nav"]), trade_events)
+    lines += _portfolio_detail_lines("inverse_vol", state["paths"]["inverse_vol"], trade_events)
     lines += [
         "",
         "## Interpretation boundary", "",
