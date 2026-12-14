@@ -359,7 +359,7 @@ def _refresh_candles(
     # Request contiguous missing blocks, not one candle call per bar.
     blocks: list[list[int]] = []
     for stamp in missing:
-        if not blocks or stamp != blocks[-1][-1] + DAY_MS:
+        if not blocks or stamp != blocks[-1][-1] + bar_ms:
             blocks.append([stamp])
         else:
             blocks[-1].append(stamp)
