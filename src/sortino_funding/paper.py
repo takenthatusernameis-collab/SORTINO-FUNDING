@@ -1170,3 +1170,497 @@ def run_cycle(
     }
 
 
+
+
+def _run_daily_decision(
+    client: MEXCPublicClient, state: dict[str, Any], market_data: Path,
+    events_path: Path, seen: set[str], decision_time_ms: int, latest_bar_open_ms: int,
+) -> str:
+    """Rebalance once on the first scheduled poll after a completed MEXC Day1 candle."""
+    instruments = client.instruments()
+    if len(instruments) < MIN_CANDIDATES:
+        raise PaperCycleError("Active USDT-settled universe below minimum breadth; no state advanced")
+
+    universe_dir = market_data / "universe"
+    universe_dir.mkdir(parents=True, exist_ok=True)
+    snapshot = {
+        "captured_at_utc": utc_string(client.server_time_ms()),
+        "eligible_contract_count": len(instruments),
+        "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
+        "signal_interval": "Day1",
+        "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+        "instruments": instruments,
+    }
+    _atomic_json(universe_dir / "current.json", snapshot)
+    _atomic_json(universe_dir / ("snapshot-" + str(decision_time_ms) + ".json"), snapshot)
+
+    held_symbols = {
+        position["symbol"]
+        for path_state in state["paths"].values()
+        for position in path_state["positions"]
+    }
+    candidates: list[dict[str, Any]] = []
+    candidate_candles: dict[str, list[dict[str, Any]]] = {}
+    coverage_rows: list[dict[str, Any]] = []
+    coverage_by_symbol: dict[str, dict[str, Any]] = {}
+    candle_errors = 0
+    coverage_dir = market_data / "coverage"
+    coverage_dir.mkdir(parents=True, exist_ok=True)
+    latest_coverage_path = coverage_dir / "latest.csv"
+    coverage_snapshot_path = coverage_dir / ("daily-coverage-" + str(decision_time_ms) + ".csv")
+    coverage_fields = [
+        "symbol", "status", "candle_rows_retained", "latest_daily_candle_open_ms",
+        "candle_sha256", "daily_price_sortino", "inverted_daily_sortino_diagnostic",
+        "volatility_30d", "funding_filter_status", "funding_rate_snapshot",
+        "funding_snapshot_timestamp_ms", "funding_snapshot_age_ms",
+        "next_funding_timestamp_ms", "long_funding_eligible", "short_funding_eligible",
+        "long_rank", "short_rank", "selected_side",
+    ]
+
+    def write_coverage_snapshot() -> str:
+        with latest_coverage_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=coverage_fields)
+            writer.writeheader()
+            writer.writerows(coverage_rows)
+        coverage_bytes = latest_coverage_path.read_bytes()
+        coverage_snapshot_path.write_bytes(coverage_bytes)
+        return hashlib.sha256(coverage_bytes).hexdigest()
+
+    universe_sha256 = hashlib.sha256(
+        (universe_dir / ("snapshot-" + str(decision_time_ms) + ".json")).read_bytes()
+    ).hexdigest()
+
+    # Build historical price-only Sortino scores for the complete eligible universe.
+    for instrument in instruments:
+        symbol = instrument["symbol"]
+        try:
+            rows, error = _refresh_candles(
+                client, market_data, symbol, latest_bar_open_ms,
+                instrument.get("create_time_ms") or instrument.get("opening_time_ms"),
+                interval="Day1", bar_ms=DAY_MS, anchor_ms=0,
+            )
+            signal = build_signal(rows, symbol, bar_ms=DAY_MS)
+            if signal is not None and int(signal["timestamp_ms"]) != latest_bar_open_ms:
+                signal = None
+                reason = "LATEST_COMPLETED_DAILY_CANDLE_MISSING"
+            else:
+                reason = "READY" if signal else "INSUFFICIENT_OR_NONCONSECUTIVE_61_DAILY_CLOSES"
+            if signal is not None:
+                candidates.append(signal)
+                candidate_candles[symbol] = rows
+            if error:
+                reason = "CANDLE_API_ERROR: " + error
+                candle_errors += 1
+            candle_path = _history_path(market_data, symbol, "Day1")
+            candle_hash = hashlib.sha256(candle_path.read_bytes()).hexdigest() if candle_path.exists() else ""
+            row = {
+                "symbol": symbol,
+                "status": reason,
+                "candle_rows_retained": len(rows),
+                "latest_daily_candle_open_ms": max((int(x["timestamp_ms"]) for x in rows), default=0),
+                "candle_sha256": candle_hash,
+                "daily_price_sortino": signal["long_score"] if signal else "",
+                "inverted_daily_sortino_diagnostic": signal["short_score"] if signal else "",
+                "volatility_30d": signal["volatility_30d"] if signal else "",
+                "funding_filter_status": "NOT_EVALUATED",
+                "funding_rate_snapshot": "",
+                "funding_snapshot_timestamp_ms": "",
+                "funding_snapshot_age_ms": "",
+                "next_funding_timestamp_ms": "",
+                "long_funding_eligible": False,
+                "short_funding_eligible": False,
+                "long_rank": "",
+                "short_rank": "",
+                "selected_side": "",
+            }
+            coverage_rows.append(row)
+            coverage_by_symbol[symbol] = row
+        except Exception as exc:
+            candle_errors += 1
+            row = {
+                "symbol": symbol,
+                "status": "CANDLE_ERROR: " + type(exc).__name__ + ": " + str(exc)[:160],
+                "candle_rows_retained": 0,
+                "latest_daily_candle_open_ms": 0,
+                "candle_sha256": "",
+                "daily_price_sortino": "",
+                "inverted_daily_sortino_diagnostic": "",
+                "volatility_30d": "",
+                "funding_filter_status": "NOT_EVALUATED",
+                "funding_rate_snapshot": "",
+                "funding_snapshot_timestamp_ms": "",
+                "funding_snapshot_age_ms": "",
+                "next_funding_timestamp_ms": "",
+                "long_funding_eligible": False,
+                "short_funding_eligible": False,
+                "long_rank": "",
+                "short_rank": "",
+                "selected_side": "",
+            }
+            coverage_rows.append(row)
+            coverage_by_symbol[symbol] = row
+
+    if candle_errors:
+        coverage_sha256 = write_coverage_snapshot()
+        _atomic_json(universe_dir / "latest_manifest.json", {
+            "captured_at_utc": utc_string(client.server_time_ms()),
+            "signal_interval": "Day1",
+            "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+            "signal_boundary_utc": utc_string(decision_time_ms),
+            "data_status": "DAILY_CANDLE_API_INCOMPLETE",
+            "active_usdt_settled_perpetuals": len(instruments),
+            "signal_ready": len(candidates),
+            "candle_api_errors": candle_errors,
+            "funding_used_as_eligibility_filter": True,
+            "funding_used_in_sortino": False,
+            "universe_snapshot_sha256": universe_sha256,
+            "coverage_csv_sha256": coverage_sha256,
+            "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+        })
+        raise PaperCycleError(
+            "Incomplete current-universe daily candle acquisition: " + str(candle_errors) +
+            " instrument request(s) failed; partial cross-section is not ranked"
+        )
+    if len(candidates) < MIN_CANDIDATES:
+        coverage_sha256 = write_coverage_snapshot()
+        _atomic_json(universe_dir / "latest_manifest.json", {
+            "captured_at_utc": utc_string(client.server_time_ms()),
+            "signal_interval": "Day1",
+            "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+            "signal_boundary_utc": utc_string(decision_time_ms),
+            "data_status": "DAILY_SIGNAL_BREADTH_INSUFFICIENT",
+            "active_usdt_settled_perpetuals": len(instruments),
+            "signal_ready": len(candidates),
+            "candle_api_errors": 0,
+            "funding_used_as_eligibility_filter": True,
+            "funding_used_in_sortino": False,
+            "universe_snapshot_sha256": universe_sha256,
+            "coverage_csv_sha256": coverage_sha256,
+            "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+        })
+        raise PaperCycleError(
+            "Daily signal-ready universe below " + str(MIN_CANDIDATES) + " (" +
+            str(len(candidates)) + " ready of " + str(len(instruments)) +
+            "); the daily watermark remains unconsumed for the next scheduled retry"
+        )
+
+    # Take one bulk current-funding and mark snapshot after historical data acquisition.
+    ticker_map = client.tickers()
+    execution_time_ms = client.server_time_ms()
+    if execution_time_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock at daily selection")
+
+    longs, shorts, funding_diagnostics = select_portfolio(
+        candidates, ticker_map, execution_time_ms, decision_time_ms + DAY_MS,
+    )
+    for item in candidates:
+        diag = funding_diagnostics[item["symbol"]]
+        coverage_by_symbol[item["symbol"]].update({
+            "funding_filter_status": diag["funding_filter_status"],
+            "funding_rate_snapshot": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
+            "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
+            "funding_snapshot_age_ms": diag["funding_snapshot_age_ms"] if diag["funding_snapshot_age_ms"] is not None else "",
+            "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
+            "long_funding_eligible": diag["long_funding_eligible"],
+            "short_funding_eligible": diag["short_funding_eligible"],
+        })
+
+    if not longs or not shorts:
+        coverage_sha256 = write_coverage_snapshot()
+        eligible_longs = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
+        eligible_shorts = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
+        _atomic_json(universe_dir / "latest_manifest.json", {
+            "captured_at_utc": utc_string(execution_time_ms),
+            "signal_interval": "Day1",
+            "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+            "signal_boundary_utc": utc_string(decision_time_ms),
+            "funding_snapshot_time_utc": utc_string(execution_time_ms),
+            "data_status": "DAILY_FUNDING_ELIGIBILITY_INSUFFICIENT",
+            "signal_ready": len(candidates),
+            "long_funding_eligible": eligible_longs,
+            "short_funding_eligible": eligible_shorts,
+            "funding_used_as_eligibility_filter": True,
+            "funding_used_in_sortino": False,
+            "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+            "coverage_csv_sha256": coverage_sha256,
+            "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+        })
+        raise PaperCycleError(
+            "Daily rebalance skipped: funding-eligible candidate counts are " +
+            str(eligible_longs) + " long / " + str(eligible_shorts) +
+            " short; both sides require at least one eligible candidate"
+        )
+
+    long_ranked = sorted(
+        [x for x in candidates if funding_diagnostics[x["symbol"]]["long_funding_eligible"]],
+        key=lambda x: (-x["long_score"], x["symbol"]),
+    )
+    short_ranked = sorted(
+        [x for x in candidates if funding_diagnostics[x["symbol"]]["short_funding_eligible"]],
+        key=lambda x: (x["long_score"], x["symbol"]),
+    )
+    long_ranks = {item["symbol"]: rank for rank, item in enumerate(long_ranked, start=1)}
+    short_ranks = {item["symbol"]: rank for rank, item in enumerate(short_ranked, start=1)}
+    long_selected = {x["symbol"] for x in longs}
+    short_selected = {x["symbol"] for x in shorts}
+    for item in candidates:
+        symbol = item["symbol"]
+        coverage_by_symbol[symbol].update({
+            "long_rank": long_ranks.get(symbol, ""),
+            "short_rank": short_ranks.get(symbol, ""),
+            "selected_side": (
+                "long" if symbol in long_selected else "short" if symbol in short_selected else ""
+            ),
+        })
+
+    coverage_sha256 = write_coverage_snapshot()
+    signal_dir = market_data / "signals"
+    signal_dir.mkdir(parents=True, exist_ok=True)
+    signal_path = signal_dir / ("daily-signal-" + str(decision_time_ms) + ".csv")
+    with signal_path.open("w", newline="", encoding="utf-8") as handle:
+        fields = [
+            "symbol", "daily_bar_open_ms", "daily_price_sortino", "long_rank",
+            "short_rank", "current_funding_rate", "funding_snapshot_timestamp_ms",
+            "next_funding_timestamp_ms", "long_funding_eligible",
+            "short_funding_eligible", "funding_filter_status", "volatility_30d",
+            "selected_side",
+        ]
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for item in sorted(candidates, key=lambda x: x["symbol"]):
+            diag = funding_diagnostics[item["symbol"]]
+            writer.writerow({
+                "symbol": item["symbol"],
+                "daily_bar_open_ms": item["timestamp_ms"],
+                "daily_price_sortino": item["long_score"],
+                "long_rank": long_ranks.get(item["symbol"], ""),
+                "short_rank": short_ranks.get(item["symbol"], ""),
+                "current_funding_rate": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
+                "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
+                "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
+                "long_funding_eligible": diag["long_funding_eligible"],
+                "short_funding_eligible": diag["short_funding_eligible"],
+                "funding_filter_status": diag["funding_filter_status"],
+                "volatility_30d": item["volatility_30d"],
+                "selected_side": coverage_by_symbol[item["symbol"]]["selected_side"],
+            })
+
+    selected_symbols = {x["symbol"] for x in (longs + shorts)}
+    execution_symbols = held_symbols | selected_symbols
+    execution_prices: dict[str, float] = {}
+    for symbol in sorted(execution_symbols):
+        ticker = ticker_map.get(symbol)
+        if ticker is None:
+            raise PaperCycleError("Missing fresh public ticker for daily execution symbol " + symbol)
+        age_ms = execution_time_ms - int(ticker["timestamp_ms"])
+        if age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS:
+            raise PaperCycleError(
+                "Stale public ticker for daily execution symbol " + symbol + ": age_ms=" + str(age_ms)
+            )
+        price = float(ticker["mark_price"])
+        if not math.isfinite(price) or price <= 0:
+            raise PaperCycleError("Invalid public mark price for daily execution symbol " + symbol)
+        execution_prices[symbol] = price
+
+    # Retrieve actual historical funding only for contracts currently held in the
+    # outgoing paper book. The universe selector above uses the current funding-rate
+    # snapshot solely as a directional eligibility filter.
+    funding_by_symbol: dict[str, list[dict[str, Any]]] = {}
+    for symbol in sorted(held_symbols):
+        positions = [
+            position
+            for path_state in state["paths"].values()
+            for position in path_state["positions"]
+            if position["symbol"] == symbol
+        ]
+        start_ms = min(int(position["entry_time_ms"]) for position in positions)
+        funding_by_symbol[symbol] = client.funding_history(
+            symbol, start_timestamp_ms=start_ms, end_timestamp_ms=execution_time_ms,
+        )
+        _append_rows(
+            market_data / "funding" / (symbol + ".csv"),
+            funding_by_symbol[symbol],
+            "timestamp_ms",
+        )
+
+    # All required marks and outgoing holding-period funding records are complete
+    # before either paper path is mutated.
+    for path_name in ("equal", "inverse_vol"):
+        _close_positions(
+            path_name, state["paths"][path_name], execution_prices,
+            funding_by_symbol, execution_time_ms, events_path, seen,
+        )
+        state["paths"][path_name]["last_unrealized_pnl"] = 0.0
+        state["paths"][path_name].pop("risk_diagnostics", None)
+
+    long_item, short_item = longs[0], shorts[0]
+    selected_prices = {
+        long_item["symbol"]: execution_prices[long_item["symbol"]],
+        short_item["symbol"]: execution_prices[short_item["symbol"]],
+    }
+    equal_weights = {long_item["symbol"]: 1.0, short_item["symbol"]: -1.0}
+    _open_positions(
+        "equal", state["paths"]["equal"], equal_weights, selected_prices,
+        execution_time_ms, float(state["initial_nav"]), events_path, seen,
+    )
+
+    equal_series = _portfolio_return_series(
+        longs, shorts,
+        {long_item["symbol"]: 1.0},
+        {short_item["symbol"]: 1.0},
+    )
+    equal_risk = statistics.pstdev(equal_series)
+    long_vol, short_vol, risk_multiplier, inverse_reason = inverse_volatility_weights(longs, shorts)
+    inverse_scaled_risk = None
+    inverse_unscaled_risk = None
+    if long_vol is not None and short_vol is not None and risk_multiplier is not None:
+        inverse_base_series = _portfolio_return_series(longs, shorts, long_vol, short_vol)
+        inverse_unscaled_risk = statistics.pstdev(inverse_base_series)
+        inverse_scaled_risk = inverse_unscaled_risk * risk_multiplier
+        inverse_weights = {
+            **{symbol: weight * risk_multiplier for symbol, weight in long_vol.items()},
+            **{symbol: -weight * risk_multiplier for symbol, weight in short_vol.items()},
+        }
+        _open_positions(
+            "inverse_vol", state["paths"]["inverse_vol"], inverse_weights,
+            selected_prices, execution_time_ms, float(state["initial_nav"]),
+            events_path, seen,
+        )
+        state["paths"]["inverse_vol"]["risk_diagnostics"] = {
+            "target_equal_60d_return_stdev": equal_risk,
+            "unscaled_inverse_vol_60d_return_stdev": inverse_unscaled_risk,
+            "scaled_inverse_vol_60d_return_stdev": inverse_scaled_risk,
+            "risk_match_error_abs": abs(equal_risk - inverse_scaled_risk),
+            "risk_match_error_pct": (
+                abs(equal_risk - inverse_scaled_risk) / equal_risk * 100.0
+                if equal_risk > 0 else None
+            ),
+            "pre_match_gross_multiple": sum(abs(x) for x in long_vol.values()) + sum(abs(x) for x in short_vol.values()),
+            "post_match_gross_multiple": sum(abs(x["target_weight"]) for x in state["paths"]["inverse_vol"]["positions"]),
+        }
+    else:
+        state["paths"]["inverse_vol"]["risk_match_multiplier"] = 0.0
+        state["paths"]["inverse_vol"]["gross_exposure_multiple"] = 0.0
+        state["paths"]["inverse_vol"]["risk_diagnostics"] = {
+            "target_equal_60d_return_stdev": equal_risk,
+            "unscaled_inverse_vol_60d_return_stdev": None,
+            "scaled_inverse_vol_60d_return_stdev": None,
+            "risk_match_error_abs": None,
+            "risk_match_error_pct": None,
+            "reason": inverse_reason,
+        }
+
+    eligible_long_count = len(long_ranked)
+    eligible_short_count = len(short_ranked)
+    selected_funding = {
+        "long": funding_diagnostics[long_item["symbol"]],
+        "short": funding_diagnostics[short_item["symbol"]],
+    }
+    breadth = {
+        "signal_ready": len(candidates),
+        "universe_size": len(instruments),
+        "not_ready": len(instruments) - len(candidates),
+        "candle_errors": candle_errors,
+        "long_funding_eligible": eligible_long_count,
+        "short_funding_eligible": eligible_short_count,
+        "long_count": 1,
+        "short_count": 1,
+        "risk_match_multiplier": risk_multiplier,
+        "inverse_vol_reason": inverse_reason,
+        "long_symbols": [long_item["symbol"]],
+        "short_symbols": [short_item["symbol"]],
+        "selection_method": "highest daily price-only Sortino among negative-funding long-eligible contracts; lowest daily price-only Sortino among positive-funding short-eligible contracts",
+        "signal_interval": "Day1",
+        "funding_used_as_eligibility_filter": True,
+        "funding_used_in_sortino": False,
+        "selected_long_funding_rate": selected_funding["long"]["funding_rate_snapshot"],
+        "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
+        "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
+        "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+    }
+    state["latest_breadth"] = breadth
+    state["last_processed_bar_ms"] = decision_time_ms
+    state["last_decision"] = {
+        "decision_time_ms": decision_time_ms,
+        "decision_time_utc": utc_string(decision_time_ms),
+        "execution_time_ms": execution_time_ms,
+        "execution_time_utc": utc_string(execution_time_ms),
+        "execution_delay_ms": execution_time_ms - decision_time_ms,
+        "signal_bar_open_ms": latest_bar_open_ms,
+        "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+        "signal_interval": "Day1",
+        "signal_ready_count": len(candidates),
+        "long_funding_eligible_count": eligible_long_count,
+        "short_funding_eligible_count": eligible_short_count,
+        "long_symbols": breadth["long_symbols"],
+        "short_symbols": breadth["short_symbols"],
+        "selected_long_funding_rate": selected_funding["long"]["funding_rate_snapshot"],
+        "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
+        "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
+        "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+        "risk_match_multiplier": risk_multiplier,
+        "status": "PORTFOLIO_OPENED",
+    }
+    _save_event(events_path, {
+        "event_id": "daily-decision:" + STRATEGY_ID + ":" + str(decision_time_ms),
+        "event_type": "DAILY_DECISION",
+        "timestamp_ms": execution_time_ms,
+        "timestamp_utc": utc_string(execution_time_ms),
+        "signal_interval": "Day1",
+        "signal_boundary_ms": decision_time_ms,
+        "signal_boundary_utc": utc_string(decision_time_ms),
+        "execution_delay_ms": execution_time_ms - decision_time_ms,
+        "signal_ready_count": len(candidates),
+        "universe_count": len(instruments),
+        "long_funding_eligible_count": eligible_long_count,
+        "short_funding_eligible_count": eligible_short_count,
+        "long_symbols": breadth["long_symbols"],
+        "short_symbols": breadth["short_symbols"],
+        "selected_long_price_sortino": long_item["long_score"],
+        "selected_short_price_sortino": short_item["long_score"],
+        "selected_long_funding_rate_snapshot": selected_funding["long"]["funding_rate_snapshot"],
+        "selected_short_funding_rate_snapshot": selected_funding["short"]["funding_rate_snapshot"],
+        "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
+        "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+        "selection_method": breadth["selection_method"],
+        "funding_used_as_eligibility_filter": True,
+        "funding_used_in_sortino": False,
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+        "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
+        "risk_match_multiplier": risk_multiplier,
+        "equal_60d_return_stdev": equal_risk,
+        "inverse_vol_unscaled_60d_return_stdev": inverse_unscaled_risk,
+        "inverse_vol_scaled_60d_return_stdev": inverse_scaled_risk,
+        "trigger_event": "schedule",
+    }, seen)
+    _atomic_json(universe_dir / "latest_manifest.json", {
+        "captured_at_utc": utc_string(client.server_time_ms()),
+        "signal_interval": "Day1",
+        "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+        "signal_boundary_utc": utc_string(decision_time_ms),
+        "execution_time_utc": utc_string(execution_time_ms),
+        "execution_delay_ms": execution_time_ms - decision_time_ms,
+        "data_status": "DAILY_DECISION_COMPLETE",
+        "active_usdt_settled_perpetuals": len(instruments),
+        "signal_ready": len(candidates),
+        "candle_api_errors": candle_errors,
+        "long_funding_eligible": eligible_long_count,
+        "short_funding_eligible": eligible_short_count,
+        "selected_longs": [long_item["symbol"]],
+        "selected_shorts": [short_item["symbol"]],
+        "selected_long_price_sortino": long_item["long_score"],
+        "selected_short_price_sortino": short_item["long_score"],
+        "selected_long_funding_rate": selected_funding["long"]["funding_rate_snapshot"],
+        "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
+        "selection_method": breadth["selection_method"],
+        "funding_used_as_eligibility_filter": True,
+        "funding_used_in_sortino": False,
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+        "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
+        "universe_snapshot_sha256": universe_sha256,
+        "coverage_csv_sha256": coverage_sha256,
+        "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+        "signal_snapshot": str(signal_path.relative_to(market_data)),
+        "signal_snapshot_sha256": hashlib.sha256(signal_path.read_bytes()).hexdigest(),
+    })
+    return "DAILY_DECISION_COMPLETE"
