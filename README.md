@@ -22,13 +22,13 @@ A forward-only, paper-only MEXC USDT-perpetual study of the Sortino-ranked long/
 
 ## Persistence and outputs
 
-- `market-data` branch: daily universe snapshots, per-contract rolling daily candles, per-symbol readiness/score coverage, date-stamped coverage CSVs per signal bar (plus a latest pointer), selected-signal CSVs, funding history and SHA-256 manifests.
+- `market-data` branch: daily universe snapshots, per-contract rolling daily candles under `data/candles/`, per-symbol readiness/score coverage, date-stamped coverage CSVs per signal bar (plus a latest pointer), selected-signal CSVs, funding history and SHA-256 manifests.
 - `paper-state` branch: account state, portfolio-level five-minute marks, append-only trade/funding/decision event journal.
 - `main` branch: `PAPER_STATUS.md`, `PAPER_TRADE_JOURNAL.md`, equal-exposure and risk-matched inverse-volatility equity curves.
 - GitHub Actions concurrency serializes writes; daily watermarks and event identifiers make retries idempotent.
 
 ## Initial status
 
-The workflow is enabled on the repository's default branch. The forward paper clock starts only after its first successful scheduled cycle; until then, no forward positions, funding cash flows or P&L are represented here.
+The workflow is enabled on the repository's default branch. A one-shot push marker activates the initial forward paper cycle; subsequent monitoring uses the existing five-minute best-effort schedule. The forward clock starts at the first successful paper execution, never at the historical signal boundary. No historical trades or P&L are backdated.
 
 See [docs/PLAN.md](docs/PLAN.md) for the full execution plan and [docs/STRATEGY.md](docs/STRATEGY.md) for the frozen strategy/accounting contract.
