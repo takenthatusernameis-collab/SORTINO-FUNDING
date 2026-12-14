@@ -1,6 +1,11 @@
 name: "SORTINO FUNDING — MEXC FORWARD PAPER ONLY"
 run-name: "Sortino Funding paper cycle — ${{ github.event_name }} — run #${{ github.run_number }}"
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "activation/ACTIVATE_FORWARD_PAPER"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -17,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   cycle:
-    if: github.event_name == 'schedule' || inputs.confirm_paper_only == true
+    if: github.event_name != 'workflow_dispatch' || inputs.confirm_paper_only == true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
