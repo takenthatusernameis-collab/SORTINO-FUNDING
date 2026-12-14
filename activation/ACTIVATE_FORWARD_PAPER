@@ -12,3 +12,5 @@ Post-activation validation cycle: run the current regression suite, migrate the 
 Report enhancement refresh: publish per-portfolio exposure breakdowns and path-specific shadow trade history alongside both equity curves. Keep the existing strategy, daily-decision watermark, and five-minute schedule unchanged.
 
 Funding-filter daily strategy v4 validation: run regression tests and one snapshot-only status refresh. Push events are not permitted to rebalance; only the scheduled daily-close event may consume the daily watermark. Preserve the existing open paper book and append-only event history until that scheduled decision.
+
+Retry validation after JSON-safe Sortino serialization fix. This push event is snapshot-only and must not consume any daily signal watermark or alter the open paper holdings.
