@@ -1363,6 +1363,10 @@ def _run_daily_decision(
     execution_time_ms = client.server_time_ms()
     if execution_time_ms <= 0:
         raise PaperCycleError("Invalid MEXC server clock at daily selection")
+    if state.get("activation_timestamp_source") is None:
+        state["activation_time_ms"] = execution_time_ms
+        state["activation_time_utc"] = utc_string(execution_time_ms)
+        state["activation_timestamp_source"] = "first paper execution"
 
     longs, shorts, funding_diagnostics = select_portfolio(
         candidates, ticker_map, execution_time_ms, decision_time_ms + DAY_MS,
