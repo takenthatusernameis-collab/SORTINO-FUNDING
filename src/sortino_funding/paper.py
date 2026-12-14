@@ -226,7 +226,14 @@ def _load_seen_events(path: Path) -> set[str]:
 
 
 def _history_path(data_root: Path, symbol: str) -> Path:
-    return data_root / "data" / "candles" / (symbol.replace("/", "_") + ".csv")
+    """Return the canonical market-data candle path and migrate the first-run legacy layout."""
+    filename = symbol.replace("/", "_") + ".csv"
+    path = data_root / "candles" / filename
+    legacy_path = data_root / "data" / "candles" / filename
+    if not path.exists() and legacy_path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        legacy_path.replace(path)
+    return path
 
 
 def _refresh_candles(
@@ -600,6 +607,13 @@ def _build_reports(
         "**Status:** " + cycle_status,
         "",
         "**Last public-data cycle:** " + utc_string(server_ms),
+        "**Forward activation / first execution:** " + str(state.get("activation_time_utc") or "not started"),
+        "**Last signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
+        "**Last paper execution:** " + str((state.get("last_decision") or {}).get("execution_time_utc") or "not yet executed"),
+        "**Signal-to-execution delay:** " + (
+            format(float((state.get("last_decision") or {}).get("execution_delay_ms")) / 3_600_000, ".2f") + " hours"
+            if (state.get("last_decision") or {}).get("execution_delay_ms") is not None else "not available"
+        ),
         "**Last processed daily close:** " + (
             utc_string(int(state["last_processed_bar_ms"])) if state["last_processed_bar_ms"] else "not yet processed"
         ),
@@ -930,6 +944,10 @@ def _run_daily_decision(
     execution_symbols = held_symbols | selected_symbols
     execution_tickers = client.tickers()
     execution_time_ms = client.server_time_ms()
+    if state.get("last_decision") is None:
+        # The forward clock starts at the first successful actual paper entry, not data-download start.
+        state["activation_time_ms"] = execution_time_ms
+        state["activation_time_utc"] = utc_string(execution_time_ms)
     execution_prices: dict[str, float] = {}
     for symbol in sorted(execution_symbols):
         ticker = execution_tickers.get(symbol)
