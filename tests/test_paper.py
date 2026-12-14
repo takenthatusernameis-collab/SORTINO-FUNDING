@@ -111,6 +111,19 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertTrue(all(x["long_score"] <= 0 for x in longs))
         self.assertFalse({x["symbol"] for x in longs} & {x["symbol"] for x in shorts})
 
+    def test_selection_uses_side_specific_funding_adjusted_sortino(self):
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": -float(i), "short_score": -float(i)}
+            for i in range(100)
+        ]
+        candidates[0]["long_score"] = 5.0
+        candidates[1]["short_score"] = 7.0
+        # The best long and best short are selected from separate total-return streams.
+        # A candidate need not have the worst long score to rank first as a short.
+        longs, shorts = select_portfolio(candidates)
+        self.assertEqual(longs[0]["symbol"], "S000")
+        self.assertEqual(shorts[0]["symbol"], "S001")
+
     def test_overlap_fails_instead_of_substituting(self):
         candidates = [
             {"symbol": f"S{i:03d}", "long_score": 1.0, "short_score": 1.0}
