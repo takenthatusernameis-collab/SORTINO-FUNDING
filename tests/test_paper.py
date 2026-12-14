@@ -14,6 +14,7 @@ from sortino_funding.paper import (
     _history_path,
     _load_seen_events,
     _mark_paths,
+    _migrate_legacy_candle_layout,
     _save_event,
     build_signal,
     inverse_volatility_weights,
@@ -85,6 +86,18 @@ class FundingAndStateTests(unittest.TestCase):
             self.assertEqual(canonical, data_root / "candles" / "ABC_USDT.csv")
             self.assertTrue(canonical.exists())
             self.assertFalse(legacy.exists())
+
+    def test_batch_candle_layout_migration_moves_all_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data_root = Path(temporary) / "data"
+            legacy_dir = data_root / "data" / "candles"
+            legacy_dir.mkdir(parents=True)
+            (legacy_dir / "A_USDT.csv").write_text("a", encoding="utf-8")
+            (legacy_dir / "B_USDT.csv").write_text("b", encoding="utf-8")
+            self.assertEqual(_migrate_legacy_candle_layout(data_root), 2)
+            self.assertEqual((data_root / "candles" / "A_USDT.csv").read_text(), "a")
+            self.assertEqual((data_root / "candles" / "B_USDT.csv").read_text(), "b")
+            self.assertFalse((legacy_dir / "A_USDT.csv").exists())
 
     def test_snapshot_journal_header_exists_before_first_valid_mark(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -310,6 +323,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertAlmostEqual(first_position["entry_price"], series[first_position["symbol"]][-1]["close"] * 1.01)
             self.assertEqual(state["last_decision"]["execution_time_ms"], now)
             self.assertEqual(state["activation_time_ms"], now)
+            self.assertEqual(state["activation_timestamp_source"], "first paper execution")
             self.assertGreater(state["last_decision"]["execution_time_ms"], state["last_decision"]["decision_time_ms"])
             self.assertEqual(state["latest_breadth"]["long_symbols"], [f"S{i:03d}_USDT" for i in range(30)])
             self.assertEqual(state["latest_breadth"]["short_symbols"], [f"S{i:03d}_USDT" for i in range(70, 100)])
