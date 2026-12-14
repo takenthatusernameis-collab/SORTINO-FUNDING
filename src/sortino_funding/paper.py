@@ -891,11 +891,6 @@ def _build_reports(
         "| Metric | Equal exposure | Risk-matched inverse volatility |",
         "|---|---:|---:|",
     ]
-    if state.get("previous_strategy_id") and not state.get("last_decision"):
-        lines += [
-            "",
-            "**Strategy transition:** the prior daily multi-contract book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; the old positions are then closed with fresh marks and observed funding before the new two-contract book is opened.",
-        ]
     metric_rows = {}
     for name, label in (("equal", "Equal exposure"), ("inverse_vol", "Risk-matched inverse volatility")):
         path_state = state["paths"][name]
@@ -935,6 +930,11 @@ def _build_reports(
             unrealized = float(p.get("last_unrealized_pnl", 0.0))
             navs.append(gross + unrealized - float(p["turnover_notional"]) * rate)
         lines.append("| " + format(slip_bps, ".1f") + " bp (+ 8 bp fee) | " + format(navs[0], ".2f") + " | " + format(navs[1], ".2f") + " |")
+    if state.get("previous_strategy_id") and not state.get("last_decision"):
+        lines += [
+            "",
+            "**Strategy transition:** the prior daily multi-contract book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; the old positions are then closed with fresh marks and observed funding before the new two-contract book is opened.",
+        ]
     if breadth:
         lines += [
             "", "## Latest signal diagnostics", "",
@@ -1035,7 +1035,9 @@ def run_cycle(
         state["strategy_id"] = STRATEGY_ID
         state["strategy_migration_time_utc"] = utc_string(server_ms)
         state["last_legacy_daily_decision"] = state.get("last_decision")
+        state["legacy_daily_breadth"] = state.get("latest_breadth")
         state["last_decision"] = None
+        state["latest_breadth"] = None
     state.setdefault("last_processed_week_ms", 0)
     if state.get("last_decision") and not state.get("activation_timestamp_source"):
         first_execution_ms = int(state["last_decision"]["execution_time_ms"])
