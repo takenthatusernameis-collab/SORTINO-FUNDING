@@ -396,37 +396,31 @@ def _portfolio_return_series(
     longs: list[dict[str, Any]], shorts: list[dict[str, Any]],
     long_weights: dict[str, float], short_weights: dict[str, float],
 ) -> list[float]:
-    """Combine the long- and short-side funding-adjusted return streams."""
+    """Combine price-only daily long and short returns for historical risk matching."""
     series = []
     for index in range(LOOKBACK_RETURNS):
-        long_return = sum(long_weights[x["symbol"]] * x["long_returns"][index] for x in longs)
-        short_return = sum(short_weights[x["symbol"]] * x["short_returns"][index] for x in shorts)
-        series.append(long_return + short_return)
+        long_return = sum(long_weights[x["symbol"]] * x["returns"][index] for x in longs)
+        short_return = sum(short_weights[x["symbol"]] * x["returns"][index] for x in shorts)
+        series.append(long_return - short_return)
     return series
 
 
 def inverse_volatility_weights(
     longs: list[dict[str, Any]], shorts: list[dict[str, Any]]
 ) -> tuple[dict[str, float] | None, dict[str, float] | None, float | None, str | None]:
-    """Size the two selected legs inversely to 30-week volatility, then match equal-path risk.
+    """Size the two selected legs inversely to 30-day volatility, then match equal-path risk.
 
     Initial absolute weights sum to 2.0x gross exposure across the long/short pair.
-    A common scalar then matches the 60-week historical portfolio-return standard
+    A common scalar then matches the 60-day historical portfolio-return standard
     deviation of the inverse-volatility pair to the equal-notional pair.
     """
     selected = longs + shorts
     if len(longs) != 1 or len(shorts) != 1:
         return None, None, None, "Inverse-volatility sizing requires exactly one long and one short"
-    for item in longs:
-        if not math.isfinite(item["long_volatility_30w"]) or item["long_volatility_30w"] <= 0:
-            return None, None, None, "Selected long has zero/undefined 30-week funding-adjusted volatility"
-    for item in shorts:
-        if not math.isfinite(item["short_volatility_30w"]) or item["short_volatility_30w"] <= 0:
-            return None, None, None, "Selected short has zero/undefined 30-week funding-adjusted volatility"
-    raw = {
-        **{x["symbol"]: 1.0 / x["long_volatility_30w"] for x in longs},
-        **{x["symbol"]: 1.0 / x["short_volatility_30w"] for x in shorts},
-    }
+    for item in selected:
+        if not math.isfinite(item["volatility_30d"]) or item["volatility_30d"] <= 0:
+            return None, None, None, "A selected asset has zero/undefined 30-day price volatility"
+    raw = {x["symbol"]: 1.0 / x["volatility_30d"] for x in selected}
     raw_total = sum(raw.values())
     if not math.isfinite(raw_total) or raw_total <= 0:
         return None, None, None, "Inverse-volatility weights are non-finite"
@@ -442,7 +436,7 @@ def inverse_volatility_weights(
     inv_risk = statistics.pstdev(inv_series)
     equal_risk = statistics.pstdev(equal_series)
     if not math.isfinite(inv_risk) or not math.isfinite(equal_risk) or inv_risk <= 0 or equal_risk <= 0:
-        return None, None, None, "Trailing 60-week basket volatility is zero or undefined"
+        return None, None, None, "Trailing 60-day basket volatility is zero or undefined"
     scale = equal_risk / inv_risk
     if not math.isfinite(scale) or scale <= 0:
         return None, None, None, "Equal-risk leverage multiplier is non-finite or non-positive"
@@ -952,7 +946,7 @@ def _build_reports(
         "",
         "## Strategy",
         "",
-        "Use 60 weekly price-return observations and the complete observed funding settlements mapped to those same weeks. Long total return = price return minus funding; short total return = negative price return plus funding. Calculate separate zero-target annualized Sortino scores for each side, then select the highest-scoring long and highest-scoring short; exactly one USDT perpetual per side. Funding is part of selection and is also accounted for as realized cash flow on held positions. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. The inverse-volatility pair uses side-specific funding-adjusted 30-week volatility and is scaled to match the equal path's trailing 60-week total-return volatility.",
+        "Use 60 weekly price-return observations and the complete observed funding settlements mapped to those same weeks. Long total return = price return minus funding; short total return = negative price return plus funding. Calculate separate zero-target annualized Sortino scores for each side, then select the highest-scoring long and highest-scoring short; exactly one USDT perpetual per side. Funding is part of selection and is also accounted for as realized cash flow on held positions. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. The inverse-volatility pair uses side-specific funding-adjusted 30-day volatility and is scaled to match the equal path's trailing 60-day total-return volatility.",
         "",
         "## Portfolio paths",
         "",
@@ -1019,15 +1013,15 @@ def _build_reports(
     risk_details = state["paths"]["inverse_vol"].get("risk_diagnostics", {})
     if risk_details:
         lines += [
-            "- Equal-path 60-week portfolio return stdev target: " + (
+            "- Equal-path 60-day portfolio return stdev target: " + (
                 format(float(risk_details["target_equal_60w_return_stdev"]), ".8f")
                 if risk_details.get("target_equal_60w_return_stdev") is not None else "not available"
             ),
-            "- Inverse-volatility 60-week stdev before common leverage: " + (
+            "- Inverse-volatility 60-day stdev before common leverage: " + (
                 format(float(risk_details["unscaled_inverse_vol_60w_return_stdev"]), ".8f")
                 if risk_details.get("unscaled_inverse_vol_60w_return_stdev") is not None else "not available"
             ),
-            "- Inverse-volatility 60-week stdev after common leverage: " + (
+            "- Inverse-volatility 60-day stdev after common leverage: " + (
                 format(float(risk_details["scaled_inverse_vol_60w_return_stdev"]), ".8f")
                 if risk_details.get("scaled_inverse_vol_60w_return_stdev") is not None else "not available"
             ),
@@ -1411,7 +1405,7 @@ def _run_weekly_decision(
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         })
         raise PaperCycleError(
-            "Incomplete 60-week funding acquisition for " + str(funding_errors) +
+            "Incomplete 60-day funding acquisition for " + str(funding_errors) +
             " signal-ready contract(s); no partial funding-adjusted ranking is permitted"
         )
 
