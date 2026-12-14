@@ -87,28 +87,87 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertAlmostEqual(signal["short_score"], sortino_score([-x for x in returns]))
         self.assertAlmostEqual(signal["volatility_30d"], statistics.pstdev(returns[-30:]))
 
-    def test_selection_ranks_price_sortino_only_after_funding_sign_filter(self):
+    def test_selection_requires_cost_covered_projected_funding_and_preserves_sortino_order(self):
+        from sortino_funding.paper import (
+            FUNDING_COST_COVERAGE_MULTIPLE, MIN_PROJECTED_FUNDING_RETURN_RATE,
+            ROUND_TRIP_COST_RATE,
+        )
         now = 1_800_000_000_000
         deadline = now + DAY_MS
         candidates = [
             {"symbol": f"S{i:03d}", "long_score": -float(i), "short_score": float(i)}
             for i in range(100)
         ]
-        tickers = {}
-        for index in range(100):
-            symbol = f"S{index:03d}"
-            rate = -0.001 if index in {0, 2} else 0.001 if index in {1, 3} else 0.0
-            tickers[symbol] = {
+        rates = {
+            "S000": -0.0014, "S002": -0.0013,
+            "S001": 0.0014, "S003": 0.0013,
+        }
+        def lookup(symbol):
+            return {
+                "symbol": symbol,
+                "funding_rate": rates.get(symbol, -0.0001 if int(symbol[1:]) % 2 == 0 else 0.0001),
                 "timestamp_ms": now,
-                "funding_rate": rate,
                 "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
             }
-        longs, shorts, diagnostics = select_portfolio(candidates, tickers, now, deadline)
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
         self.assertEqual(longs[0]["symbol"], "S000")
         self.assertEqual(shorts[0]["symbol"], "S003")
+        self.assertEqual(diagnostics["S000"]["expected_settlement_count"], 3)
+        self.assertAlmostEqual(diagnostics["S000"]["projected_funding_return_rate"], 0.0042)
+        self.assertAlmostEqual(diagnostics["S003"]["projected_funding_return_rate"], MIN_PROJECTED_FUNDING_RETURN_RATE)
+        self.assertAlmostEqual(ROUND_TRIP_COST_RATE, 0.0026)
+        self.assertEqual(FUNDING_COST_COVERAGE_MULTIPLE, 1.5)
         self.assertTrue(diagnostics["S000"]["long_funding_eligible"])
-        self.assertTrue(diagnostics["S001"]["short_funding_eligible"])
-        self.assertEqual(diagnostics["S004"]["funding_filter_status"], "ZERO_FUNDING_RATE")
+        self.assertTrue(diagnostics["S003"]["short_funding_eligible"])
+        self.assertEqual(diagnostics["S001"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
+
+    def test_nonzero_but_economically_small_funding_is_rejected(self):
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": -float(i), "short_score": float(i)}
+            for i in range(100)
+        ]
+        def lookup(symbol):
+            rate = -0.0005 if int(symbol[1:]) % 2 == 0 else 0.0005
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertFalse(longs)
+        self.assertFalse(shorts)
+        self.assertEqual(
+            diagnostics["S000"]["long_funding_filter_status"],
+            "INSUFFICIENT_PROJECTED_FUNDING_VS_ROUND_TRIP_COST",
+        )
+
+    def test_cost_hurdle_scales_with_contract_specific_settlement_cycle(self):
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": -float(i), "short_score": float(i)}
+            for i in range(100)
+        ]
+        def lookup(symbol):
+            index = int(symbol[1:])
+            if index == 0:
+                rate, cycle, next_settle = -0.00065, 4, now + 60 * 60 * 1000
+            elif index == 99:
+                rate, cycle, next_settle = 0.00065, 4, now + 60 * 60 * 1000
+            else:
+                rate, cycle, next_settle = (0.0001 if index % 2 else -0.0001), 4, now + 60 * 60 * 1000
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": next_settle, "collect_cycle_hours": cycle,
+            }
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertEqual(longs[0]["symbol"], "S000")
+        self.assertEqual(shorts[0]["symbol"], "S099")
+        self.assertEqual(diagnostics["S000"]["expected_settlement_count"], 6)
+        self.assertAlmostEqual(diagnostics["S000"]["projected_funding_return_rate"], 0.0039)
 
     def test_missing_stale_or_late_funding_does_not_become_zero_or_eligible(self):
         now = 1_800_000_000_000
@@ -117,21 +176,21 @@ class SortinoSignalTests(unittest.TestCase):
             {"symbol": f"S{i:03d}", "long_score": float(i), "short_score": -float(i)}
             for i in range(100)
         ]
-        tickers = {
-            f"S{i:03d}": {
-                "timestamp_ms": now,
-                "funding_rate": -0.001 if i == 0 else 0.001 if i == 1 else 0.0,
-                "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+        def lookup(symbol):
+            index = int(symbol[1:])
+            timestamp = now - 600_000 if index == 0 else now
+            next_settle = deadline + 60_000 if index == 1 else now + 60 * 60 * 1000
+            rate = -0.001 if index == 0 else 0.001 if index == 1 else 0.0
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": timestamp,
+                "next_funding_timestamp_ms": next_settle, "collect_cycle_hours": 8,
             }
-            for i in range(100)
-        }
-        tickers["S000"]["timestamp_ms"] = now - 600_000
-        tickers["S001"]["next_funding_timestamp_ms"] = deadline + 1
-        longs, shorts, diagnostics = select_portfolio(candidates, tickers, now, deadline)
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
         self.assertFalse(longs)
         self.assertFalse(shorts)
-        self.assertEqual(diagnostics["S000"]["funding_filter_status"], "FUNDING_TICKER_STALE")
-        self.assertEqual(diagnostics["S001"]["funding_filter_status"], "NEXT_SETTLEMENT_AFTER_NEXT_DAILY_REBALANCE")
+        self.assertEqual(diagnostics["S000"]["long_funding_filter_status"], "STALE_FUNDING_RATE_SNAPSHOT")
+        self.assertEqual(diagnostics["S001"]["short_funding_filter_status"], "NO_SETTLEMENT_BEFORE_NEXT_DAILY_REBALANCE")
+
 
 class FundingAndStateTests(unittest.TestCase):
     def test_history_path_uses_canonical_folder_and_migrates_legacy_location(self):
