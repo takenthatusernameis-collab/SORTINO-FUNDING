@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import math
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 from sortino_funding.paper import (
     DAY_MS,
     _close_positions,
+    _ensure_snapshot_file,
     _load_seen_events,
     _mark_paths,
     _save_event,
@@ -71,6 +73,19 @@ class SortinoSignalTests(unittest.TestCase):
 
 
 class FundingAndStateTests(unittest.TestCase):
+    def test_snapshot_journal_header_exists_before_first_valid_mark(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "snapshots.csv"
+            _ensure_snapshot_file(path)
+            self.assertTrue(path.exists())
+            with path.open(newline="", encoding="utf-8") as handle:
+                reader = csv.DictReader(handle)
+                self.assertEqual(reader.fieldnames, [
+                    "timestamp_ms", "timestamp_utc", "equal_nav", "equal_drawdown",
+                    "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
+                ])
+                self.assertEqual(list(reader), [])
+
     def test_long_funding_sign_and_strict_interval_boundaries(self):
         with tempfile.TemporaryDirectory() as temporary:
             events_path = Path(temporary) / "events.jsonl"
@@ -287,6 +302,9 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             manifest = json.loads((market / "data" / "universe" / "latest_manifest.json").read_text())
             self.assertEqual(manifest["execution_time_utc"], state["last_decision"]["execution_time_utc"])
             self.assertIn("signal_snapshot_sha256", manifest)
+            coverage_file = market / "data" / "coverage" / f"coverage-{latest_bar + DAY_MS}.csv"
+            self.assertTrue(coverage_file.exists())
+            self.assertEqual(manifest["coverage_snapshot"], f"coverage/{coverage_file.name}")
 
             client.now += 300_000
             second = run_cycle(
@@ -304,6 +322,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
+            self.assertIn("Signal-ready contracts", (reports / "PAPER_STATUS.md").read_text())
             self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
             self.assertIn("Drawdown", (reports / "inverse_volatility_equity_curve.svg").read_text())
 
