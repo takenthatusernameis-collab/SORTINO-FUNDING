@@ -15,7 +15,9 @@ from .mexc import DAY_MS, MEXCPublicClient
 INITIAL_NAV = 100.0
 LOOKBACK_RETURNS = 60
 MIN_CANDIDATES = 100
-TAIL_FRACTION = 0.30
+WEEK_MS = 7 * DAY_MS
+WEEK_ANCHOR_MS = 4 * DAY_MS  # Monday 00:00 UTC
+LEGACY_STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 MARK_MAX_AGE_MS = 300_000
@@ -36,8 +38,8 @@ def utc_string(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def sortino_score(returns: list[float]) -> float:
-    """Zero-target annualized Sortino; downside RMS is computed over all 60 returns."""
+def sortino_score(returns: list[float], periods_per_year: int = 52) -> float:
+    """Zero-target annualized Sortino; weekly strategy returns are annualized by sqrt(52)."""
     if len(returns) != LOOKBACK_RETURNS or any(not math.isfinite(float(x)) for x in returns):
         raise ValueError("Sortino requires exactly 60 finite daily returns")
     mean = statistics.fmean(returns)
@@ -46,17 +48,36 @@ def sortino_score(returns: list[float]) -> float:
         value = math.inf if mean > 0 else -math.inf if mean < 0 else 0.0
     else:
         value = mean / downside_rms
-    return value * math.sqrt(365.0)
+    if periods_per_year <= 0:
+        raise ValueError("periods_per_year must be positive")
+    return value * math.sqrt(float(periods_per_year))
 
 
-def build_signal(candles: list[dict[str, Any]], symbol: str) -> dict[str, Any] | None:
-    """Build a signal only from 61 consecutive completed daily closes ending on the signal bar."""
+def _weekly_floor_ms(timestamp_ms: int) -> int:
+    """Floor a UTC timestamp to the MEXC Monday 00:00 UTC Week1 boundary."""
+    return WEEK_ANCHOR_MS + ((timestamp_ms - WEEK_ANCHOR_MS) // WEEK_MS) * WEEK_MS
+
+
+def _latest_completed_week_open_ms(server_ms: int) -> int:
+    """Return the open timestamp of the most recently completed Monday-anchored Week1 candle."""
+    return _weekly_floor_ms(server_ms) - WEEK_MS
+
+
+def _weekly_decision_due(event_name: str, last_processed_week_ms: int, decision_time_ms: int) -> bool:
+    """Only scheduled GitHub Actions polls may consume a new completed weekly boundary."""
+    return event_name == "schedule" and last_processed_week_ms < decision_time_ms
+
+
+def build_signal(
+    candles: list[dict[str, Any]], symbol: str, bar_ms: int = WEEK_MS,
+) -> dict[str, Any] | None:
+    """Build a signal only from 61 consecutive completed weekly closes ending on the signal bar."""
     ordered = sorted(candles, key=lambda row: int(row["timestamp_ms"]))
     if len(ordered) < LOOKBACK_RETURNS + 1:
         return None
     window = ordered[-(LOOKBACK_RETURNS + 1):]
     stamps = [int(row["timestamp_ms"]) for row in window]
-    if any(b - a != DAY_MS for a, b in zip(stamps, stamps[1:])):
+    if any(b - a != bar_ms for a, b in zip(stamps, stamps[1:])):
         return None
     closes = [float(row["close"]) for row in window]
     if any(not math.isfinite(x) or x <= 0 for x in closes):
@@ -69,22 +90,22 @@ def build_signal(candles: list[dict[str, Any]], symbol: str) -> dict[str, Any] |
         "timestamp_ms": stamps[-1],
         "close": closes[-1],
         "returns": returns,
-        "long_score": sortino_score(returns),
-        "short_score": sortino_score([-x for x in returns]),
-        "volatility_30d": statistics.pstdev(returns[-30:]),
+        "long_score": sortino_score(returns, periods_per_year=52),
+        "short_score": sortino_score([-x for x in returns], periods_per_year=52),
+        "volatility_30w": statistics.pstdev(returns[-30:]),
     }
 
 
 def select_portfolio(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return frozen top-30% tails; overlap is a construction error, never repaired by substitution."""
+    """Select exactly the highest and lowest ordinary-return Sortino contracts."""
     if len(candidates) < MIN_CANDIDATES:
         raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
-    count = max(1, int(math.floor(TAIL_FRACTION * len(candidates))))
-    longs = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))[:count]
-    shorts = sorted(candidates, key=lambda x: (-x["short_score"], x["symbol"]))[:count]
-    overlap = sorted({x["symbol"] for x in longs} & {x["symbol"] for x in shorts})
-    if overlap:
-        raise PaperCycleError("Long/short overlap; substitutions are prohibited: " + ",".join(overlap[:8]))
+    bullish = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
+    bearish = sorted(candidates, key=lambda x: (x["long_score"], x["symbol"]))
+    longs = [bullish[0]]
+    shorts = [bearish[0]]
+    if longs[0]["symbol"] == shorts[0]["symbol"]:
+        raise PaperCycleError("Top bullish and bottom bearish rank overlap; no substitutions are permitted")
     return longs, shorts
 
 
@@ -245,33 +266,38 @@ def _migrate_legacy_candle_layout(data_root: Path) -> int:
     return moved
 
 
-def _history_path(data_root: Path, symbol: str) -> Path:
-    """Return the canonical market-data candle path and migrate the first-run legacy layout."""
+def _history_path(data_root: Path, symbol: str, interval: str = "Week1") -> Path:
+    """Return an interval-specific history path, preserving legacy daily observations."""
     filename = symbol.replace("/", "_") + ".csv"
-    path = data_root / "candles" / filename
-    legacy_path = data_root / "data" / "candles" / filename
-    if not path.exists() and legacy_path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        legacy_path.replace(path)
-    return path
+    if interval == "Week1":
+        return data_root / "weekly_candles" / filename
+    if interval == "Day1":
+        path = data_root / "candles" / filename
+        legacy_path = data_root / "data" / "candles" / filename
+        if not path.exists() and legacy_path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            legacy_path.replace(path)
+        return path
+    raise ValueError("Unsupported paper candle interval: " + interval)
 
 
 def _refresh_candles(
     client: MEXCPublicClient, data_root: Path, symbol: str,
     latest_bar_open_ms: int, listing_time_ms: int | None = None,
+    interval: str = "Week1", bar_ms: int = WEEK_MS, anchor_ms: int = WEEK_ANCHOR_MS,
 ) -> tuple[list[dict[str, Any]], str | None]:
-    path = _history_path(data_root, symbol)
+    path = _history_path(data_root, symbol, interval)
     rows = _read_candles(path)
-    first_required = latest_bar_open_ms - LOOKBACK_RETURNS * DAY_MS
+    first_required = latest_bar_open_ms - LOOKBACK_RETURNS * bar_ms
     if listing_time_ms:
         listing = int(listing_time_ms)
         if listing < 100_000_000_000:
             listing *= 1_000
-        first_required = max(first_required, (listing // DAY_MS) * DAY_MS)
+        first_required = max(first_required, anchor_ms + ((listing - anchor_ms) // bar_ms) * bar_ms)
     last_required = latest_bar_open_ms
     by_stamp = {int(row["timestamp_ms"]): row for row in rows}
     missing = [
-        stamp for stamp in range(first_required, last_required + 1, DAY_MS)
+        stamp for stamp in range(first_required, last_required + 1, bar_ms)
         if stamp not in by_stamp
     ]
     error = None
@@ -287,8 +313,8 @@ def _refresh_candles(
             fetched = client.candles(
                 symbol,
                 start_timestamp_ms=block[0],
-                end_timestamp_ms=block[-1] + DAY_MS,
-                interval="Day1",
+                end_timestamp_ms=block[-1] + bar_ms,
+                interval=interval,
             )
             for row in fetched:
                 by_stamp[int(row["timestamp_ms"])] = row
@@ -316,27 +342,37 @@ def _portfolio_return_series(
 def inverse_volatility_weights(
     longs: list[dict[str, Any]], shorts: list[dict[str, Any]]
 ) -> tuple[dict[str, float] | None, dict[str, float] | None, float | None, str | None]:
-    """Build inverse-30d-vol leg weights and scale the same basket to equal-path 60d risk."""
+    """Size the two selected legs inversely to 30-week volatility, then match equal-path risk.
+
+    Initial absolute weights sum to 2.0x gross exposure across the long/short pair.
+    A common scalar then matches the 60-week historical portfolio-return standard
+    deviation of the inverse-volatility pair to the equal-notional pair.
+    """
     selected = longs + shorts
-    if any(not math.isfinite(x["volatility_30d"]) or x["volatility_30d"] <= 0 for x in selected):
-        return None, None, None, "A selected asset has zero/undefined 30-day volatility"
-    def normalized(items: list[dict[str, Any]]) -> dict[str, float]:
-        raw = {x["symbol"]: 1.0 / x["volatility_30d"] for x in items}
-        total = sum(raw.values())
-        return {key: value / total for key, value in raw.items()}
-    long_w = normalized(longs)
-    short_w = normalized(shorts)
+    if len(longs) != 1 or len(shorts) != 1:
+        return None, None, None, "Inverse-volatility sizing requires exactly one long and one short"
+    if any(not math.isfinite(x["volatility_30w"]) or x["volatility_30w"] <= 0 for x in selected):
+        return None, None, None, "A selected asset has zero/undefined 30-week volatility"
+    raw = {x["symbol"]: 1.0 / x["volatility_30w"] for x in selected}
+    raw_total = sum(raw.values())
+    if not math.isfinite(raw_total) or raw_total <= 0:
+        return None, None, None, "Inverse-volatility weights are non-finite"
+    normalization = 2.0 / raw_total
+    long_w = {x["symbol"]: raw[x["symbol"]] * normalization for x in longs}
+    short_w = {x["symbol"]: raw[x["symbol"]] * normalization for x in shorts}
     equal_series = _portfolio_return_series(
         longs, shorts,
-        {x["symbol"]: 1.0 / len(longs) for x in longs},
-        {x["symbol"]: 1.0 / len(shorts) for x in shorts},
+        {x["symbol"]: 1.0 for x in longs},
+        {x["symbol"]: 1.0 for x in shorts},
     )
     inv_series = _portfolio_return_series(longs, shorts, long_w, short_w)
     inv_risk = statistics.pstdev(inv_series)
     equal_risk = statistics.pstdev(equal_series)
-    if inv_risk <= 0 or equal_risk <= 0:
-        return None, None, None, "Trailing 60-day basket volatility is zero"
+    if not math.isfinite(inv_risk) or not math.isfinite(equal_risk) or inv_risk <= 0 or equal_risk <= 0:
+        return None, None, None, "Trailing 60-week basket volatility is zero or undefined"
     scale = equal_risk / inv_risk
+    if not math.isfinite(scale) or scale <= 0:
+        return None, None, None, "Equal-risk leverage multiplier is non-finite or non-positive"
     return long_w, short_w, scale, None
 
 
