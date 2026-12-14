@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-14T21:41:04Z
+**Last public-data cycle:** 2026-12-14T21:43:43Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last signal boundary:** 2026-12-14T00:00:00Z
 **Last paper execution:** 2026-12-14T21:37:37Z
@@ -18,8 +18,8 @@
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 99.87 | 99.89 |
-| Return since activation | -0.13 | -0.11 |
+| Current marked NAV (USDT) | 99.90 | 99.93 |
+| Return since activation | -0.10 | -0.07 |
 | Realized price P&L (USDT) | 0.00 | 0.00 |
 | Realized funding cash flow (USDT) | 0.00 | 0.00 |
 | Estimated costs (USDT) | 0.26 | 0.22 |
@@ -33,10 +33,10 @@
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 99.97 | 99.97 |
-| 2.5 bp (+ 8 bp fee) | 99.92 | 99.93 |
-| 5.0 bp (+ 8 bp fee) | 99.87 | 99.89 |
-| 10.0 bp (+ 8 bp fee) | 99.77 | 99.80 |
+| 0.0 bp (+ 8 bp fee) | 100.00 | 100.01 |
+| 2.5 bp (+ 8 bp fee) | 99.95 | 99.97 |
+| 5.0 bp (+ 8 bp fee) | 99.90 | 99.93 |
+| 10.0 bp (+ 8 bp fee) | 99.80 | 99.85 |
 
 ## Latest signal diagnostics
 
