@@ -246,6 +246,8 @@ def select_portfolio(
         return [], [], diagnostics
     if selected_long["symbol"] == selected_short["symbol"]:
         raise PaperCycleError("Funding-filtered top long and bottom short ranks overlap; no substitutions are permitted")
+    diagnostics[selected_long["symbol"]]["funding_filter_status"] = "LONG_FUNDING_CARRY_ELIGIBLE"
+    diagnostics[selected_short["symbol"]]["funding_filter_status"] = "SHORT_FUNDING_CARRY_ELIGIBLE"
     return [selected_long], [selected_short], diagnostics
 
 
@@ -1850,7 +1852,7 @@ def _run_daily_decision(
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific remaining daily settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific settlements through the five-minute scheduled-poll grace >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
         "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
         "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
@@ -1891,7 +1893,7 @@ def _run_daily_decision(
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific remaining daily settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific settlements through the five-minute scheduled-poll grace >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
         "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
         "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
