@@ -174,7 +174,8 @@ def _load_state(path: Path) -> dict[str, Any]:
             "strategy_id": STRATEGY_ID,
             "created_at_utc": utc_string(int(datetime.now(timezone.utc).timestamp() * 1000)),
             "initial_nav": INITIAL_NAV,
-            "last_processed_bar_ms": 0,
+            "last_processed_bar_ms": 0,  # retained as a legacy daily watermark
+            "last_processed_week_ms": 0,
             "last_cycle_at_ms": 0,
             "last_snapshot_at_ms": 0,
             "paths": {
@@ -193,14 +194,18 @@ def _load_state(path: Path) -> dict[str, Any]:
     if (
         state.get("schema_version") != 1
         or state.get("account_id") != ACCOUNT_ID
-        or state.get("strategy_id") != STRATEGY_ID
+        or state.get("strategy_id") not in {STRATEGY_ID, LEGACY_STRATEGY_ID}
     ):
         raise PaperCycleError("Paper-state schema/account/strategy mismatch; refusing to overwrite state")
     if set(state.get("paths", {})) != {"equal", "inverse_vol"}:
         raise PaperCycleError("Paper-state portfolio paths are incomplete")
     try:
-        if float(state.get("initial_nav")) != INITIAL_NAV or int(state.get("last_processed_bar_ms", -1)) < 0:
-            raise ValueError("invalid capital or daily watermark")
+        if (
+            float(state.get("initial_nav")) != INITIAL_NAV
+            or int(state.get("last_processed_bar_ms", -1)) < 0
+            or int(state.get("last_processed_week_ms", 0)) < 0
+        ):
+            raise ValueError("invalid capital or weekly/legacy watermark")
         for path_state in state["paths"].values():
             for field in ("price_pnl", "funding_pnl", "costs", "turnover_notional", "peak_nav", "last_nav", "max_drawdown"):
                 if not math.isfinite(float(path_state[field])):
@@ -972,8 +977,9 @@ def run_cycle(
     paper_state_dir: str | Path,
     report_dir: str | Path,
     client: MEXCPublicClient | None = None,
+    event_name: str = "manual",
 ) -> dict[str, Any]:
-    """Run one idempotent five-minute monitor and (when due) one daily decision."""
+    """Run one five-minute mark cycle; only scheduled polls may consume a new weekly close."""
     market_root = Path(market_data_dir)
     state_root = Path(paper_state_dir)
     report_root = Path(report_dir)
@@ -988,32 +994,46 @@ def run_cycle(
     client = client or MEXCPublicClient()
     state = _load_state(state_path)
     seen = _load_seen_events(events_path)
+
+    server_ms = client.server_time_ms()
+    if server_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock")
+
+    # Preserve the old book and its complete P&L ledger. It is retired at the first
+    # scheduled post-close weekly rebalance, never by a code-push/manual validation run.
+    if state.get("strategy_id") == LEGACY_STRATEGY_ID:
+        state["previous_strategy_id"] = LEGACY_STRATEGY_ID
+        state["strategy_id"] = STRATEGY_ID
+        state["strategy_migration_time_utc"] = utc_string(server_ms)
+        state["last_legacy_daily_decision"] = state.get("last_decision")
+        state["last_decision"] = None
+    state.setdefault("last_processed_week_ms", 0)
     if state.get("last_decision") and not state.get("activation_timestamp_source"):
         first_execution_ms = int(state["last_decision"]["execution_time_ms"])
         state["activation_time_ms"] = first_execution_ms
         state["activation_time_utc"] = utc_string(first_execution_ms)
         state["activation_timestamp_source"] = "first paper execution"
 
-    server_ms = client.server_time_ms()
-    if server_ms <= 0:
-        raise PaperCycleError("Invalid MEXC server clock")
     state.setdefault("activation_time_ms", server_ms)
     state.setdefault("activation_time_utc", utc_string(server_ms))
-    last_complete_open_ms = (server_ms // DAY_MS) * DAY_MS - DAY_MS
-    decision_time_ms = last_complete_open_ms + DAY_MS
+    latest_complete_week_open_ms = _latest_completed_week_open_ms(server_ms)
+    decision_time_ms = latest_complete_week_open_ms + WEEK_MS
     if decision_time_ms <= 0:
-        raise PaperCycleError("Unable to identify latest completed UTC daily candle")
+        raise PaperCycleError("Unable to identify latest completed UTC weekly candle")
 
     cycle_status = "SNAPSHOT_ONLY"
     breadth = state.get("latest_breadth")
-    if int(state["last_processed_bar_ms"]) < decision_time_ms:
-        cycle_status = _run_daily_decision(
+    weekly_due = _weekly_decision_due(
+        event_name, int(state.get("last_processed_week_ms", 0)), decision_time_ms,
+    )
+    if weekly_due:
+        cycle_status = _run_weekly_decision(
             client, state, market_data, events_path, seen,
-            decision_time_ms, last_complete_open_ms,
+            decision_time_ms, latest_complete_week_open_ms,
         )
         breadth = state.get("latest_breadth")
 
-    # Refresh the bulk ticker marks after any long daily data refresh.
+    # Five-minute polling continues to mark the open shadow book between weekly decisions.
     ticker_map = client.tickers()
     server_ms = client.server_time_ms()
     marks_complete, mark_status, marked = _mark_paths(state, ticker_map, server_ms)
@@ -1040,13 +1060,14 @@ def run_cycle(
     _build_reports(state, snapshots_path, report_root, server_ms, cycle_status, mark_status, breadth)
     return {
         "status": cycle_status,
+        "event_name": event_name,
         "server_time_utc": utc_string(server_ms),
-        "latest_completed_bar_open_utc": utc_string(last_complete_open_ms),
-        "daily_decision_time_utc": utc_string(decision_time_ms),
-        "daily_decision_due": cycle_status != "SNAPSHOT_ONLY",
+        "latest_completed_week_open_utc": utc_string(latest_complete_week_open_ms),
+        "weekly_decision_time_utc": utc_string(decision_time_ms),
+        "weekly_decision_due": weekly_due,
         "mark_status": mark_status,
         "snapshot_count": int(state["snapshot_count"]),
-        "last_processed_bar_ms": int(state["last_processed_bar_ms"]),
+        "last_processed_week_ms": int(state.get("last_processed_week_ms", 0)),
         "equal_nav": float(state["paths"]["equal"]["last_nav"]),
         "inverse_vol_nav": float(state["paths"]["inverse_vol"]["last_nav"]),
         "breadth": breadth,
