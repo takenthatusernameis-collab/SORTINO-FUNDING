@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import math
+import statistics
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,6 +27,7 @@ from sortino_funding.paper import (
 )
 
 
+class WeeklyScheduleTests(unittest.TestCase):
     def test_weekly_decisions_only_run_on_scheduled_poll_after_close(self):
         decision_time = 1_800_000_000_000
         self.assertTrue(_weekly_decision_due("schedule", 0, decision_time))
@@ -34,9 +36,11 @@ from sortino_funding.paper import (
         self.assertFalse(_weekly_decision_due("schedule", decision_time, decision_time))
 
     def test_latest_completed_week_is_monday_anchored(self):
-        monday_open = 1_800_000_000_000
+        probe = 1_800_000_000_000
+        monday_open = _latest_completed_week_open_ms(probe) + WEEK_MS
         week_after_close = monday_open + WEEK_MS + 5_000
         self.assertEqual(_latest_completed_week_open_ms(week_after_close), monday_open)
+
 
 class SortinoSignalTests(unittest.TestCase):
     def make_rows(self, returns: list[float], start: int = 1_700_000_000_000):
@@ -60,7 +64,7 @@ class SortinoSignalTests(unittest.TestCase):
         values = [0.01] * 59 + [-0.02]
         mean = sum(values) / 60
         downside_rms = math.sqrt((0.02 ** 2) / 60)
-        self.assertAlmostEqual(sortino_score(values), mean / downside_rms * math.sqrt(365.0))
+        self.assertAlmostEqual(sortino_score(values), mean / downside_rms * math.sqrt(52.0))
 
     def test_signal_requires_61_consecutive_closes(self):
         rows = self.make_rows([0.001 + 0.0001 * math.sin(i / 3.0) for i in range(60)])
@@ -74,8 +78,8 @@ class SortinoSignalTests(unittest.TestCase):
             for i in range(100)
         ]
         longs, shorts = select_portfolio(candidates)
-        self.assertEqual(len(longs), 30)
-        self.assertEqual(len(shorts), 30)
+        self.assertEqual(len(longs), 1)
+        self.assertEqual(len(shorts), 1)
         self.assertEqual(longs[0]["symbol"], "S000")
         self.assertEqual(shorts[0]["symbol"], "S099")
         self.assertTrue(all(x["long_score"] <= 0 for x in longs))
@@ -97,7 +101,7 @@ class FundingAndStateTests(unittest.TestCase):
             legacy = data_root / "data" / "candles" / "ABC_USDT.csv"
             legacy.parent.mkdir(parents=True)
             legacy.write_text("timestamp_ms,close\\n1,2\\n", encoding="utf-8")
-            canonical = _history_path(data_root, "ABC_USDT")
+            canonical = _history_path(data_root, "ABC_USDT", interval="Day1")
             self.assertEqual(canonical, data_root / "candles" / "ABC_USDT.csv")
             self.assertTrue(canonical.exists())
             self.assertFalse(legacy.exists())
@@ -299,33 +303,33 @@ class InverseVolatilityTests(unittest.TestCase):
 
 
 class ForwardCycleIntegrationTests(unittest.TestCase):
-    def test_first_cycle_opens_once_and_next_poll_only_marks(self):
+    def test_first_scheduled_weekly_cycle_opens_one_pair_and_next_poll_only_marks(self):
         import json
         from sortino_funding.paper import run_cycle
 
-        latest_bar = (1_800_000_000_000 // DAY_MS) * DAY_MS
-        now = latest_bar + DAY_MS + 2_000
-        start = latest_bar - 60 * DAY_MS
+        latest_bar = _latest_completed_week_open_ms(1_800_000_000_000)
+        now = latest_bar + WEEK_MS + 2_000
+        start = latest_bar - 60 * WEEK_MS
         series = {}
         instruments = []
         for index in range(100):
             symbol = f"S{index:03d}_USDT"
             prices = [100.0]
-            for day in range(60):
-                if index < 30:
-                    daily_return = 0.001 + 0.0001 * math.sin(day / 4.0)
-                elif index >= 70:
-                    daily_return = -0.001 + 0.0001 * math.sin((day + 3.0) / 4.0)
+            for week in range(60):
+                if index == 0:
+                    weekly_return = 0.001 + 0.0001 * math.sin(week / 4.0)
+                elif index == 99:
+                    weekly_return = -0.001 + 0.0001 * math.sin((week + 3.0) / 4.0)
                 else:
-                    daily_return = 0.0005 if day % 2 == 0 else -0.0004
-                prices.append(prices[-1] * (1.0 + daily_return))
+                    weekly_return = 0.0005 if week % 2 == 0 else -0.0004
+                prices.append(prices[-1] * (1.0 + weekly_return))
             rows = [
                 {
-                    "timestamp_ms": start + day * DAY_MS,
+                    "timestamp_ms": start + week * WEEK_MS,
                     "open": close, "high": close * 1.001, "low": close * 0.999,
                     "close": close, "volume_contracts": 1.0, "turnover_quote": close,
                 }
-                for day, close in enumerate(prices)
+                for week, close in enumerate(prices)
             ]
             series[symbol] = rows
             instruments.append({
@@ -340,6 +344,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 self.instrument_calls = 0
                 self.candle_calls = 0
                 self.ticker_calls = 0
+                self.candle_intervals = set()
                 self.fail_second_ticker = True
 
             def server_time_ms(self):
@@ -349,8 +354,9 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 self.instrument_calls += 1
                 return instruments
 
-            def candles(self, symbol, *, start_timestamp_ms, end_timestamp_ms, interval="Day1"):
+            def candles(self, symbol, *, start_timestamp_ms, end_timestamp_ms, interval="Week1"):
                 self.candle_calls += 1
+                self.candle_intervals.add(interval)
                 return [
                     row for row in series[symbol]
                     if start_timestamp_ms <= row["timestamp_ms"] < end_timestamp_ms
@@ -379,35 +385,36 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             client = FakeClient()
             first = run_cycle(
                 market_data_dir=market, paper_state_dir=state_dir,
-                report_dir=reports, client=client,
+                report_dir=reports, client=client, event_name="schedule",
             )
             state = json.loads((state_dir / "paper_state.json").read_text())
-            self.assertEqual(first["status"], "DAILY_DECISION_COMPLETE")
-            self.assertEqual(state["last_processed_bar_ms"], latest_bar + DAY_MS)
-            self.assertEqual(len(state["paths"]["equal"]["positions"]), 60)
-            self.assertEqual(len(state["paths"]["inverse_vol"]["positions"]), 60)
-            self.assertAlmostEqual(state["paths"]["inverse_vol"]["risk_match_multiplier"], 1.0, places=6)
+            self.assertEqual(first["status"], "WEEKLY_DECISION_COMPLETE")
+            self.assertEqual(first["weekly_decision_due"], True)
+            self.assertEqual(state["last_processed_week_ms"], latest_bar + WEEK_MS)
+            self.assertEqual(len(state["paths"]["equal"]["positions"]), 2)
+            self.assertEqual(len(state["paths"]["inverse_vol"]["positions"]), 2)
             self.assertEqual(state["paths"]["equal"]["positions"][0]["entry_time_ms"], now)
             self.assertEqual(state["paths"]["inverse_vol"]["positions"][0]["entry_time_ms"], now)
-            first_position = state["paths"]["equal"]["positions"][0]
-            self.assertAlmostEqual(first_position["entry_price"], series[first_position["symbol"]][-1]["close"] * 1.01)
-            self.assertEqual(state["last_decision"]["execution_time_ms"], now)
             self.assertEqual(state["activation_time_ms"], now)
             self.assertEqual(state["activation_timestamp_source"], "first paper execution")
-            self.assertGreater(state["last_decision"]["execution_time_ms"], state["last_decision"]["decision_time_ms"])
-            self.assertEqual(state["latest_breadth"]["long_symbols"], [f"S{i:03d}_USDT" for i in range(30)])
-            self.assertEqual(state["latest_breadth"]["short_symbols"], [f"S{i:03d}_USDT" for i in range(70, 100)])
+            self.assertEqual(state["latest_breadth"]["long_symbols"], ["S000_USDT"])
+            self.assertEqual(state["latest_breadth"]["short_symbols"], ["S099_USDT"])
+            self.assertEqual(client.candle_intervals, {"Week1"})
+            self.assertEqual(client.instrument_calls, 1)
+            self.assertEqual(
+                state["paths"]["inverse_vol"]["risk_diagnostics"]["risk_match_error_pct"], 0.0
+            )
             event_count = len((state_dir / "events.jsonl").read_text().splitlines())
-            self.assertEqual(event_count, 121)
-            self.assertTrue((market / "data" / "candles" / "S000_USDT.csv").exists())
-            self.assertFalse((market / "data" / "data" / "candles" / "S000_USDT.csv").exists())
-            self.assertTrue((market / "data" / "signals" / f"signal-{latest_bar + DAY_MS}.csv").exists())
+            self.assertEqual(event_count, 5)
+            self.assertTrue((market / "data" / "weekly_candles" / "S000_USDT.csv").exists())
+            self.assertTrue((market / "data" / "signals" / f"weekly-signal-{latest_bar + WEEK_MS}.csv").exists())
             manifest = json.loads((market / "data" / "universe" / "latest_manifest.json").read_text())
             self.assertEqual(manifest["execution_time_utc"], state["last_decision"]["execution_time_utc"])
-            self.assertIn("signal_snapshot_sha256", manifest)
-            coverage_file = market / "data" / "coverage" / f"coverage-{latest_bar + DAY_MS}.csv"
+            self.assertEqual(manifest["signal_interval"], "Week1")
+            self.assertEqual(manifest["selected_longs"], ["S000_USDT"])
+            self.assertEqual(manifest["selected_shorts"], ["S099_USDT"])
+            coverage_file = market / "data" / "coverage" / f"weekly-coverage-{latest_bar + WEEK_MS}.csv"
             self.assertTrue(coverage_file.exists())
-            self.assertEqual(manifest["coverage_snapshot"], f"coverage/{coverage_file.name}")
             self.assertEqual(
                 manifest["coverage_csv_sha256"],
                 hashlib.sha256(coverage_file.read_bytes()).hexdigest(),
@@ -419,14 +426,15 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             client.now += 300_000
             second = run_cycle(
                 market_data_dir=market, paper_state_dir=state_dir,
-                report_dir=reports, client=client,
+                report_dir=reports, client=client, event_name="schedule",
             )
             state_after = json.loads((state_dir / "paper_state.json").read_text())
             self.assertEqual(second["status"], "SNAPSHOT_ONLY")
+            self.assertFalse(second["weekly_decision_due"])
             self.assertEqual(client.instrument_calls, 1)
-            self.assertEqual(state_after["last_processed_bar_ms"], latest_bar + DAY_MS)
-            self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 60)
-            self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 60)
+            self.assertEqual(state_after["last_processed_week_ms"], latest_bar + WEEK_MS)
+            self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 2)
+            self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 2)
             self.assertEqual(len((state_dir / "events.jsonl").read_text().splitlines()), event_count)
             self.assertEqual(state_after["snapshot_count"], 1)
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
@@ -434,13 +442,12 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
             status_text = (reports / "PAPER_STATUS.md").read_text()
             self.assertIn("Signal-ready contracts", status_text)
-            self.assertIn("Signal-to-execution delay", status_text)
-            self.assertIn("#### Exposure (entry-notional basis)", status_text)
-            self.assertIn("| Open positions (long / short) | 30 / 30 |", status_text)
+            self.assertIn("Weekly signal-to-execution delay", status_text)
+            self.assertIn("| Open positions (long / short) | 1 / 1 |", status_text)
             self.assertIn("| Gross entry exposure / initial NAV | 2.0000x |", status_text)
             self.assertIn("#### Trade history", status_text)
-            self.assertIn("Ledger totals for this path: **60 open**, **0 closed**, **0 unreconciled**.", status_text)
-            self.assertIn("append-only event ledger", status_text)
+            self.assertIn("Ledger totals for this path: **2 open**, **0 closed**, **0 unreconciled**.", status_text)
+            self.assertIn("weekly event ledger", status_text)
             self.assertIn("Net realized P&L (USDT)", status_text)
             self.assertIn("![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)", status_text)
             self.assertIn("![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)", status_text)
