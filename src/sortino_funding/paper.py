@@ -1295,8 +1295,12 @@ def _run_daily_decision(
         "candle_sha256", "daily_price_sortino", "inverted_daily_sortino_diagnostic",
         "volatility_30d", "funding_filter_status", "funding_rate_snapshot",
         "funding_snapshot_timestamp_ms", "funding_snapshot_age_ms",
-        "next_funding_timestamp_ms", "long_funding_eligible", "short_funding_eligible",
-        "long_rank", "short_rank", "selected_side",
+        "next_funding_timestamp_ms", "collect_cycle_hours", "expected_settlement_count",
+        "projected_funding_return_rate", "round_trip_cost_rate",
+        "minimum_projected_funding_return_rate", "funding_cost_coverage_multiple",
+        "long_funding_filter_status", "short_funding_filter_status",
+        "long_funding_eligible", "short_funding_eligible",
+        "long_price_sortino_rank", "short_price_sortino_rank", "selected_side",
     ]
 
     def write_coverage_snapshot() -> str:
@@ -1349,10 +1353,18 @@ def _run_daily_decision(
                 "funding_snapshot_timestamp_ms": "",
                 "funding_snapshot_age_ms": "",
                 "next_funding_timestamp_ms": "",
+                "collect_cycle_hours": "",
+                "expected_settlement_count": "",
+                "projected_funding_return_rate": "",
+                "round_trip_cost_rate": "",
+                "minimum_projected_funding_return_rate": "",
+                "funding_cost_coverage_multiple": "",
+                "long_funding_filter_status": "NOT_EVALUATED",
+                "short_funding_filter_status": "NOT_EVALUATED",
                 "long_funding_eligible": False,
                 "short_funding_eligible": False,
-                "long_rank": "",
-                "short_rank": "",
+                "long_price_sortino_rank": "",
+                "short_price_sortino_rank": "",
                 "selected_side": "",
             }
             coverage_rows.append(row)
@@ -1373,10 +1385,18 @@ def _run_daily_decision(
                 "funding_snapshot_timestamp_ms": "",
                 "funding_snapshot_age_ms": "",
                 "next_funding_timestamp_ms": "",
+                "collect_cycle_hours": "",
+                "expected_settlement_count": "",
+                "projected_funding_return_rate": "",
+                "round_trip_cost_rate": "",
+                "minimum_projected_funding_return_rate": "",
+                "funding_cost_coverage_multiple": "",
+                "long_funding_filter_status": "NOT_EVALUATED",
+                "short_funding_filter_status": "NOT_EVALUATED",
                 "long_funding_eligible": False,
                 "short_funding_eligible": False,
-                "long_rank": "",
-                "short_rank": "",
+                "long_price_sortino_rank": "",
+                "short_price_sortino_rank": "",
                 "selected_side": "",
             }
             coverage_rows.append(row)
@@ -1426,18 +1446,21 @@ def _run_daily_decision(
             "); the daily watermark remains unconsumed for the next scheduled retry"
         )
 
-    # Take one bulk current-funding and mark snapshot after historical data acquisition.
-    ticker_map = client.tickers()
-    execution_time_ms = client.server_time_ms()
-    if execution_time_ms <= 0:
-        raise PaperCycleError("Invalid MEXC server clock at daily selection")
-    if state.get("activation_timestamp_source") is None:
-        state["activation_time_ms"] = execution_time_ms
-        state["activation_time_utc"] = utc_string(execution_time_ms)
-        state["activation_timestamp_source"] = "first paper execution"
+    # Query the per-contract public funding endpoint in price-rank order. It exposes
+    # collectCycle and nextSettleTime, which are not part of the documented bulk
+    # ticker schema. Stop after finding one cost-qualified contract on each side.
+    funding_cache: dict[str, dict[str, Any]] = {}
 
+    def funding_lookup(symbol: str) -> dict[str, Any]:
+        if symbol not in funding_cache:
+            funding_cache[symbol] = client.funding_rate(symbol)
+        return funding_cache[symbol]
+
+    funding_scan_time_ms = client.server_time_ms()
+    if funding_scan_time_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock at daily funding selection")
     longs, shorts, funding_diagnostics = select_portfolio(
-        candidates, ticker_map, execution_time_ms, decision_time_ms + DAY_MS,
+        candidates, funding_lookup, funding_scan_time_ms, decision_time_ms + DAY_MS,
     )
     for item in candidates:
         diag = funding_diagnostics[item["symbol"]]
@@ -1447,44 +1470,92 @@ def _run_daily_decision(
             "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
             "funding_snapshot_age_ms": diag["funding_snapshot_age_ms"] if diag["funding_snapshot_age_ms"] is not None else "",
             "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
+            "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
+            "expected_settlement_count": diag["expected_settlement_count"],
+            "projected_funding_return_rate": diag["projected_funding_return_rate"],
+            "round_trip_cost_rate": diag["round_trip_cost_rate"],
+            "minimum_projected_funding_return_rate": diag["minimum_projected_funding_return_rate"],
+            "funding_cost_coverage_multiple": diag["funding_cost_coverage_multiple"],
+            "long_funding_filter_status": diag["long_funding_filter_status"],
+            "short_funding_filter_status": diag["short_funding_filter_status"],
             "long_funding_eligible": diag["long_funding_eligible"],
             "short_funding_eligible": diag["short_funding_eligible"],
+            "long_price_sortino_rank": diag["long_price_sortino_rank"],
+            "short_price_sortino_rank": diag["short_price_sortino_rank"],
         })
 
     if not longs or not shorts:
         coverage_sha256 = write_coverage_snapshot()
-        eligible_longs = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
-        eligible_shorts = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
+        long_examined = sum(1 for x in funding_diagnostics.values() if x["long_funding_filter_status"] != "NOT_CHECKED")
+        short_examined = sum(1 for x in funding_diagnostics.values() if x["short_funding_filter_status"] != "NOT_CHECKED")
         _atomic_json(universe_dir / "latest_manifest.json", {
-            "captured_at_utc": utc_string(execution_time_ms),
+            "captured_at_utc": utc_string(funding_scan_time_ms),
             "signal_interval": "Day1",
             "signal_bar_open_utc": utc_string(latest_bar_open_ms),
             "signal_boundary_utc": utc_string(decision_time_ms),
-            "funding_snapshot_time_utc": utc_string(execution_time_ms),
-            "data_status": "DAILY_FUNDING_ELIGIBILITY_INSUFFICIENT",
+            "funding_snapshot_time_utc": utc_string(funding_scan_time_ms),
+            "data_status": "DAILY_FUNDING_CARRY_HURDLE_NOT_MET",
             "signal_ready": len(candidates),
-            "long_funding_eligible": eligible_longs,
-            "short_funding_eligible": eligible_shorts,
+            "long_funding_candidates_examined": long_examined,
+            "short_funding_candidates_examined": short_examined,
+            "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+            "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+            "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
-            "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+            "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across remaining contract-specific settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         })
         raise PaperCycleError(
-            "Daily rebalance skipped: funding-eligible candidate counts are " +
-            str(eligible_longs) + " long / " + str(eligible_shorts) +
-            " short; both sides require at least one eligible candidate"
+            "Daily rebalance skipped: no contract on each side cleared the projected funding carry hurdle; " +
+            str(long_examined) + " long-ranked and " + str(short_examined) +
+            " short-ranked funding candidates were examined"
         )
 
-    long_ranked = sorted(
-        [x for x in candidates if funding_diagnostics[x["symbol"]]["long_funding_eligible"]],
-        key=lambda x: (-x["long_score"], x["symbol"]),
-    )
-    short_ranked = sorted(
-        [x for x in candidates if funding_diagnostics[x["symbol"]]["short_funding_eligible"]],
-        key=lambda x: (x["long_score"], x["symbol"]),
-    )
+    # Refresh the public mark snapshot after the two funding-qualified contracts
+    # have been identified, then verify funding freshness and carry at execution.
+    ticker_map = client.tickers()
+    execution_time_ms = client.server_time_ms()
+    if execution_time_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock at daily execution")
+    if state.get("activation_timestamp_source") is None:
+        state["activation_time_ms"] = execution_time_ms
+        state["activation_time_utc"] = utc_string(execution_time_ms)
+        state["activation_timestamp_source"] = "first paper execution"
+
+    for side, item in (("long", longs[0]), ("short", shorts[0])):
+        diag = funding_diagnostics[item["symbol"]]
+        age_ms = execution_time_ms - int(diag["funding_snapshot_timestamp_ms"])
+        settlement_ms = int(diag["next_funding_timestamp_ms"])
+        cycle_ms = int(diag["collect_cycle_hours"]) * 60 * 60 * 1000
+        settlement_count = max(
+            0, (decision_time_ms + DAY_MS - FUNDING_EXIT_SAFETY_MS - settlement_ms) // cycle_ms + 1
+        )
+        projected = abs(float(diag["funding_rate_snapshot"])) * settlement_count
+        coverage = projected / ROUND_TRIP_COST_RATE
+        correct_sign = (
+            float(diag["funding_rate_snapshot"]) < 0 if side == "long"
+            else float(diag["funding_rate_snapshot"]) > 0
+        )
+        if (
+            age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS
+            or settlement_ms <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS
+            or settlement_count <= 0 or not correct_sign
+            or projected + 1e-12 < MIN_PROJECTED_FUNDING_RETURN_RATE
+        ):
+            raise PaperCycleError(
+                "Selected " + side + " funding snapshot no longer meets freshness, timing or carry threshold; retry next scheduled poll"
+            )
+        diag.update({
+            "funding_snapshot_age_ms": age_ms,
+            "expected_settlement_count": int(settlement_count),
+            "projected_funding_return_rate": projected,
+            "funding_cost_coverage_multiple": coverage,
+        })
+
+    long_ranked = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
+    short_ranked = sorted(candidates, key=lambda x: (x["long_score"], x["symbol"]))
     long_ranks = {item["symbol"]: rank for rank, item in enumerate(long_ranked, start=1)}
     short_ranks = {item["symbol"]: rank for rank, item in enumerate(short_ranked, start=1)}
     long_selected = {x["symbol"] for x in longs}
@@ -1492,8 +1563,8 @@ def _run_daily_decision(
     for item in candidates:
         symbol = item["symbol"]
         coverage_by_symbol[symbol].update({
-            "long_rank": long_ranks.get(symbol, ""),
-            "short_rank": short_ranks.get(symbol, ""),
+            "long_price_sortino_rank": long_ranks.get(symbol, ""),
+            "short_price_sortino_rank": short_ranks.get(symbol, ""),
             "selected_side": (
                 "long" if symbol in long_selected else "short" if symbol in short_selected else ""
             ),
