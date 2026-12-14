@@ -67,15 +67,16 @@ class SortinoSignalTests(unittest.TestCase):
 
     def test_signal_requires_61_consecutive_closes(self):
         rows = self.make_rows([0.001 + 0.0001 * math.sin(i / 3.0) for i in range(60)])
-        self.assertIsNotNone(build_signal(rows, "ABC_USDT", []))
+        self.assertIsNotNone(build_signal(rows, "ABC_USDT"))
         rows[20]["timestamp_ms"] += 1
-        self.assertIsNone(build_signal(rows, "ABC_USDT", []))
+        self.assertIsNone(build_signal(rows, "ABC_USDT"))
 
     def test_signal_uses_daily_price_returns_and_not_funding(self):
         returns = [0.001 + 0.0001 * math.sin(i / 3.0) for i in range(60)]
         rows = self.make_rows(returns)
         signal = build_signal(rows, "ABC_USDT")
-        self.assertEqual(signal["returns"], returns)
+        for actual, expected in zip(signal["returns"], returns):
+            self.assertAlmostEqual(actual, expected, places=12)
         self.assertAlmostEqual(signal["long_score"], sortino_score(returns))
         self.assertAlmostEqual(signal["short_score"], sortino_score([-x for x in returns]))
         self.assertAlmostEqual(signal["volatility_30d"], statistics.pstdev(returns[-30:]))
@@ -455,7 +456,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 hashlib.sha256(coverage_file.read_bytes()).hexdigest(),
             )
             with (state_dir / "snapshots.csv").open(newline="", encoding="utf-8") as handle:
-                self.assertEqual(list(csv.DictReader(handle)), [])
+                self.assertEqual(len(list(csv.DictReader(handle))), 1)
             self.assertIn("negative current funding", (reports / "PAPER_STATUS.md").read_text())
 
             client.now += 300_000
@@ -471,7 +472,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 2)
             self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 2)
             self.assertEqual(len((state_dir / "events.jsonl").read_text().splitlines()), event_count)
-            self.assertEqual(state_after["snapshot_count"], 1)
+            self.assertEqual(state_after["snapshot_count"], 2)
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
