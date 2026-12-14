@@ -108,16 +108,15 @@ def build_signal(
             raise ValueError("Duplicate funding settlement timestamp supplied to weekly signal")
         settlements[stamp] = rate
 
-    funding_rate_sums = [0.0] * LOOKBACK_RETURNS
-    funding_event_counts = [0] * LOOKBACK_RETURNS
+    funding_rate_groups: list[list[float]] = [[] for _ in range(LOOKBACK_RETURNS)]
     first_period_start_ms = stamps[1]
     for stamp, rate in settlements.items():
         offset_ms = stamp - first_period_start_ms
         if 0 < offset_ms <= LOOKBACK_RETURNS * bar_ms:
             bucket = (offset_ms - 1) // bar_ms
-            funding_rate_sums[bucket] += rate
-            funding_event_counts[bucket] += 1
-    funding_rate_sums = [math.fsum([value]) for value in funding_rate_sums]
+            funding_rate_groups[bucket].append(rate)
+    funding_rate_sums = [math.fsum(group) for group in funding_rate_groups]
+    funding_event_counts = [len(group) for group in funding_rate_groups]
     long_returns = []
     short_returns = []
     for price_return, funding_rate_sum in zip(price_returns, funding_rate_sums):
