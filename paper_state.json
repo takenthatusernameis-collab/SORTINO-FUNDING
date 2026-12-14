@@ -1,11 +1,12 @@
 {
   "account_id": "sortino-funding-mexc-usdt-forward-100-v1",
-  "activation_time_ms": 1797283956189,
-  "activation_time_utc": "2026-12-14T21:32:36Z",
+  "activation_time_ms": 1797284257573,
+  "activation_time_utc": "2026-12-14T21:37:37Z",
+  "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797284258467,
-  "last_cycle_status": "DAILY_DECISION_COMPLETE",
+  "last_cycle_at_ms": 1797284464828,
+  "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "construction_error": null,
     "decision_time_ms": 1797206400000,
@@ -595,7 +596,7 @@
   },
   "last_mark_status": "COMPLETE",
   "last_processed_bar_ms": 1797206400000,
-  "last_snapshot_at_ms": 1797284258467,
+  "last_snapshot_at_ms": 1797284464828,
   "latest_breadth": {
     "candle_errors": 0,
     "construction_error": null,
@@ -1186,8 +1187,8 @@
       "costs": 0.259999999999998,
       "funding_pnl": 0.0,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 99.74000000000001,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 99.87316662612115,
+      "last_unrealized_pnl": 0.13316662612113808,
       "max_drawdown": -0.0025999999999999357,
       "peak_nav": 100.0,
       "positions": [
@@ -6330,8 +6331,8 @@
       "costs": 0.21581634215578574,
       "funding_pnl": 0.0,
       "gross_exposure_multiple": 1.6601257088906605,
-      "last_nav": 99.78418365784421,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 99.88686083190859,
+      "last_unrealized_pnl": 0.10267717406438502,
       "max_drawdown": -0.002158163421557946,
       "peak_nav": 100.0,
       "positions": [
@@ -11472,6 +11473,6 @@
     }
   },
   "schema_version": 1,
-  "snapshot_count": 1,
+  "snapshot_count": 2,
   "strategy_id": "sortino60-long-top30-short-inverted-top30-v1"
 }
