@@ -17,7 +17,7 @@ LOOKBACK_RETURNS = 60
 MIN_CANDIDATES = 100
 WEEK_MS = 7 * DAY_MS
 WEEK_ANCHOR_MS = 4 * DAY_MS  # Monday 00:00 UTC
-LEGACY_STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
+LEGACY_STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 MARK_MAX_AGE_MS = 300_000
@@ -27,7 +27,7 @@ SNAPSHOT_FIELDS = (
     "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
 )
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
-STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
+STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
 
 
 class PaperCycleError(RuntimeError):
