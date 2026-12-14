@@ -7,3 +7,5 @@ Scope: PAPER ONLY. Public MEXC market data only. No API credentials, private acc
 The first successfully completed cycle records its actual server timestamp as activation time. No historical trades or P&L are backdated. The existing five-minute UTC monitoring schedule remains unchanged.
 
 Retry after fixing the GitHub Actions SHA-256 checkout configuration. This commit is the one-shot activation retrigger; scope remains PAPER ONLY.
+
+Post-activation validation cycle: run the current regression suite, migrate the legacy candle folder to data/candles, correct the first-execution activation timestamp, and take a snapshot-only mark. The daily watermark must prevent a duplicate portfolio decision.
