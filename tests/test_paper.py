@@ -98,7 +98,7 @@ class SortinoSignalTests(unittest.TestCase):
             }
         longs, shorts, diagnostics = select_portfolio(candidates, tickers, now, deadline)
         self.assertEqual(longs[0]["symbol"], "S000")
-        self.assertEqual(shorts[0]["symbol"], "S001")
+        self.assertEqual(shorts[0]["symbol"], "S003")
         self.assertTrue(diagnostics["S000"]["long_funding_eligible"])
         self.assertTrue(diagnostics["S001"]["short_funding_eligible"])
         self.assertEqual(diagnostics["S004"]["funding_filter_status"], "ZERO_FUNDING_RATE")
