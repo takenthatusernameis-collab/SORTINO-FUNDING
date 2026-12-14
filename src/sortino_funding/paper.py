@@ -617,11 +617,212 @@ def _svg_curve(snapshot_path: Path, output_path: Path, nav_key: str, dd_key: str
     )
     output_path.write_text(svg + "\n", encoding="utf-8")
 
+
+def _read_trade_events(events_path: Path) -> list[dict[str, Any]]:
+    """Read the append-only trade ledger without silently dropping malformed records."""
+    if not events_path.exists():
+        return []
+    events = []
+    with events_path.open(encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise PaperCycleError(
+                    "Trade event ledger contains invalid JSON at line " + str(line_number)
+                ) from exc
+            if not isinstance(event, dict):
+                raise PaperCycleError(
+                    "Trade event ledger contains a non-object record at line " + str(line_number)
+                )
+            events.append(event)
+    return events
+
+
+def _trade_records_for_path(
+    path_name: str, path_state: dict[str, Any], events: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Pair open and close events into path-specific shadow trades."""
+    opened: dict[tuple[str, int], dict[str, Any]] = {}
+    closed: dict[tuple[str, int], dict[str, Any]] = {}
+    for event in events:
+        if event.get("path") != path_name:
+            continue
+        event_type = event.get("event_type")
+        if event_type == "POSITION_OPENED":
+            try:
+                key = (str(event["symbol"]), int(event["timestamp_ms"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+            opened[key] = event
+        elif event_type == "POSITION_CLOSED":
+            try:
+                key = (str(event["symbol"]), int(event["entry_time_ms"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+            closed[key] = event
+
+    current_positions: dict[tuple[str, int], dict[str, Any]] = {}
+    for position in path_state.get("positions", []):
+        key = (str(position["symbol"]), int(position["entry_time_ms"]))
+        current_positions[key] = position
+        if key not in opened:
+            opened[key] = {
+                "symbol": str(position["symbol"]),
+                "timestamp_ms": int(position["entry_time_ms"]),
+                "side": position["side"],
+                "entry_price": position["entry_price"],
+                "entry_notional_usdt": position["entry_notional"],
+                "quantity_base_fractional": position["quantity_base"],
+                "estimated_entry_cost_usdt": 0.0,
+            }
+
+    records = []
+    for key, entry in opened.items():
+        close = closed.get(key)
+        current = key in current_positions
+        status = "CLOSED" if close else ("OPEN" if current else "UNRECONCILED")
+        entry_notional = float(entry.get("entry_notional_usdt", 0.0))
+        entry_cost = float(entry.get("estimated_entry_cost_usdt", 0.0))
+        exit_cost = float(close.get("estimated_cost_usdt", 0.0)) if close else 0.0
+        realized_net = None
+        exit_time_ms = None
+        exit_price = None
+        if close:
+            exit_time_ms = int(close["timestamp_ms"])
+            exit_price = float(close["exit_price"])
+            realized_net = (
+                float(close.get("price_pnl_usdt", 0.0))
+                + float(close.get("funding_pnl_usdt", 0.0))
+                - entry_cost - exit_cost
+            )
+        entry_time_ms = int(entry.get("timestamp_ms", key[1]))
+        records.append({
+            "entry_time_ms": entry_time_ms,
+            "sort_time_ms": exit_time_ms if exit_time_ms is not None else entry_time_ms,
+            "entry_utc": utc_string(entry_time_ms),
+            "exit_utc": utc_string(exit_time_ms) if exit_time_ms is not None else None,
+            "symbol": str(entry.get("symbol", key[0])),
+            "side": str(entry.get("side", "")),
+            "status": status,
+            "entry_price": float(entry.get("entry_price", 0.0)),
+            "quantity": float(entry.get("quantity_base_fractional", current_positions.get(key, {}).get("quantity_base", 0.0))),
+            "entry_notional": entry_notional,
+            "exit_price": exit_price,
+            "net_realized_pnl_usdt": realized_net,
+        })
+
+    # A close without its corresponding open event is retained and made visible.
+    for key, close in closed.items():
+        if key in opened:
+            continue
+        entry_time_ms = int(close.get("entry_time_ms", 0))
+        quantity = float(close.get("quantity_base", 0.0))
+        entry_price = float(close.get("entry_price", 0.0))
+        records.append({
+            "entry_time_ms": entry_time_ms,
+            "sort_time_ms": int(close.get("timestamp_ms", entry_time_ms)),
+            "entry_utc": utc_string(entry_time_ms),
+            "exit_utc": utc_string(int(close["timestamp_ms"])),
+            "symbol": str(close.get("symbol", key[0])),
+            "side": str(close.get("side", "")),
+            "status": "CLOSED (entry event missing)",
+            "entry_price": entry_price,
+            "quantity": quantity,
+            "entry_notional": entry_price * quantity,
+            "exit_price": float(close.get("exit_price", 0.0)),
+            "net_realized_pnl_usdt": (
+                float(close.get("price_pnl_usdt", 0.0))
+                + float(close.get("funding_pnl_usdt", 0.0))
+                - float(close.get("estimated_cost_usdt", 0.0))
+            ),
+        })
+    records.sort(
+        key=lambda item: (int(item["sort_time_ms"]), float(item["entry_notional"])),
+        reverse=True,
+    )
+    return records
+
+
+def _portfolio_detail_lines(
+    path_name: str, path_label: str, path_state: dict[str, Any],
+    initial_nav: float, events: list[dict[str, Any]],
+) -> list[str]:
+    """Build readable exposure and recent-trade sections for one paper path."""
+    positions = path_state.get("positions", [])
+    long_positions = [x for x in positions if x.get("side") == "long"]
+    short_positions = [x for x in positions if x.get("side") == "short"]
+    long_notional = sum(float(x.get("entry_notional", 0.0)) for x in long_positions)
+    short_notional = sum(float(x.get("entry_notional", 0.0)) for x in short_positions)
+    net_notional = long_notional - short_notional
+    gross_notional = long_notional + short_notional
+    net_weight = sum(float(x.get("target_weight", 0.0)) for x in positions)
+    gross_weight = sum(abs(float(x.get("target_weight", 0.0))) for x in positions)
+    largest = max(positions, key=lambda x: float(x.get("entry_notional", 0.0)), default=None)
+    largest_notional = float(largest.get("entry_notional", 0.0)) if largest else 0.0
+    largest_weight_pct = abs(float(largest.get("target_weight", 0.0))) * 100 if largest else 0.0
+
+    records = _trade_records_for_path(path_name, path_state, events)
+    open_count = sum(1 for x in records if x["status"] == "OPEN")
+    closed_count = sum(1 for x in records if x["status"].startswith("CLOSED"))
+    unresolved_count = sum(1 for x in records if x["status"] == "UNRECONCILED")
+    result = [
+        "",
+        "#### Exposure (entry-notional basis)",
+        "",
+        "| Measure | Value |",
+        "|---|---:|",
+        "| Open positions (long / short) | " + str(len(long_positions)) + " / " + str(len(short_positions)) + " |",
+        "| Long entry notional (USDT) | " + format(long_notional, ".4f") + " |",
+        "| Short entry notional (USDT) | " + format(short_notional, ".4f") + " |",
+        "| Net entry exposure (USDT) | " + format(net_notional, ".4f") + " |",
+        "| Gross entry exposure (USDT) | " + format(gross_notional, ".4f") + " |",
+        "| Gross entry exposure / initial NAV | " + format(gross_weight, ".4f") + "x |",
+        "| Net target weight / initial NAV | " + format(net_weight, ".4f") + "x |",
+        "| Largest position (USDT / % NAV) | " + format(largest_notional, ".4f") + " / " + format(largest_weight_pct, ".4f") + "% |",
+        "| Average position entry notional (USDT) | " + (format(gross_notional / len(positions), ".4f") if positions else "—") + " |",
+        "",
+        "#### Trade history",
+        "",
+        "Ledger totals for this path: **" + str(open_count) + " open**, **" + str(closed_count) + " closed**, **" + str(unresolved_count) + " unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).",
+        "",
+        "| Entry UTC | Exit UTC | Symbol | Side | Status | Entry price | Entry notional (USDT) | Exit price | Net realized P&L (USDT) |",
+        "|---|---|---|---|---|---:|---:|---:|---:|",
+    ]
+    if records:
+        for item in records[:15]:
+            result.append(
+                "| " + item["entry_utc"]
+                + " | " + (item["exit_utc"] or "—")
+                + " | " + item["symbol"]
+                + " | " + item["side"]
+                + " | " + item["status"]
+                + " | " + format(float(item["entry_price"]), ".8g")
+                + " | " + format(float(item["entry_notional"]), ".4f")
+                + " | " + (format(float(item["exit_price"]), ".8g") if item["exit_price"] is not None else "—")
+                + " | " + (format(float(item["net_realized_pnl_usdt"]), ".4f") if item["net_realized_pnl_usdt"] is not None else "—")
+                + " |"
+            )
+    else:
+        result.append("| — | — | — | — | No trades recorded | — | — | — | — |")
+    result += [
+        "",
+        "Open-trade P&L is not shown per symbol because the persisted position ledger stores entry marks; aggregate marked NAV includes current unrealized P&L.",
+        "",
+        "Complete records: [append-only event ledger](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/events.jsonl) · [current paper positions](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/paper_state.json).",
+    ]
+    return result
+
+
 def _build_reports(
     state: dict[str, Any], snapshot_path: Path, report_dir: Path,
     server_ms: int, cycle_status: str, mark_status: str, breadth: dict[str, Any] | None,
 ) -> None:
     report_dir.mkdir(parents=True, exist_ok=True)
+    events_path = snapshot_path.parent / "events.jsonl"
+    trade_events = _read_trade_events(events_path)
     lines = [
         "# Sortino Funding — Forward Paper Status", "",
         "**Status:** " + cycle_status,
@@ -702,9 +903,15 @@ def _build_reports(
         "", "## Equity curves", "",
         "### Equal exposure", "",
         "![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)",
+    ]
+    lines += _portfolio_detail_lines("equal", "Equal exposure", state["paths"]["equal"], float(state["initial_nav"]), trade_events)
+    lines += [
         "",
         "### Risk-matched inverse volatility", "",
         "![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)",
+    ]
+    lines += _portfolio_detail_lines("inverse_vol", "Risk-matched inverse volatility", state["paths"]["inverse_vol"], float(state["initial_nav"]), trade_events)
+    lines += [
         "",
         "## Interpretation boundary", "",
         "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Funding uses observed MEXC settlement events and an entry-notional proxy; settlements are reconciled at the next daily close, so intraday snapshots can lag funding recognition until reconciliation. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
@@ -714,17 +921,8 @@ def _build_reports(
     (report_dir / "PAPER_STATUS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     _svg_curve(snapshot_path, report_dir / "equal_exposure_equity_curve.svg", "equal_nav", "equal_drawdown", "Sortino Funding — Equal Exposure")
     _svg_curve(snapshot_path, report_dir / "inverse_volatility_equity_curve.svg", "inverse_vol_nav", "inverse_vol_drawdown", "Sortino Funding — Risk-Matched Inverse Volatility")
-    events_path = snapshot_path.parent / "events.jsonl"
     journal = ["# Sortino Funding — Paper Trade Journal", "", "Append-only event ledger. The most recent 100 records are shown below.", ""]
-    recent = []
-    if events_path.exists():
-        with events_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                try:
-                    recent.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
-    for event in recent[-100:]:
+    for event in trade_events[-100:]:
         journal.append(
             "- " + str(event.get("timestamp_utc", "")) + " — **" + str(event.get("event_type", "")) +
             "** — " + str(event.get("path", "")) + " — " + str(event.get("symbol", "portfolio")) +
