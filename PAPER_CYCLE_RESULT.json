@@ -586,12 +586,12 @@
   },
   "daily_decision_due": false,
   "daily_decision_time_utc": "2026-12-14T00:00:00Z",
-  "equal_nav": 99.90457299130111,
-  "inverse_vol_nav": 99.9310040713486,
+  "equal_nav": 100.10552942483235,
+  "inverse_vol_nav": 100.04849121264141,
   "last_processed_bar_ms": 1797206400000,
   "latest_completed_bar_open_utc": "2026-12-13T00:00:00Z",
   "mark_status": "COMPLETE",
-  "server_time_utc": "2026-12-14T21:43:43Z",
-  "snapshot_count": 3,
+  "server_time_utc": "2026-12-14T22:10:25Z",
+  "snapshot_count": 4,
   "status": "SNAPSHOT_ONLY"
 }

@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-14T21:43:43Z
+**Last public-data cycle:** 2026-12-14T22:10:25Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last signal boundary:** 2026-12-14T00:00:00Z
 **Last paper execution:** 2026-12-14T21:37:37Z
@@ -18,8 +18,8 @@
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 99.90 | 99.93 |
-| Return since activation | -0.10 | -0.07 |
+| Current marked NAV (USDT) | 100.11 | 100.05 |
+| Return since activation | 0.11 | 0.05 |
 | Realized price P&L (USDT) | 0.00 | 0.00 |
 | Realized funding cash flow (USDT) | 0.00 | 0.00 |
 | Estimated costs (USDT) | 0.26 | 0.22 |
@@ -33,10 +33,10 @@
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 100.00 | 100.01 |
-| 2.5 bp (+ 8 bp fee) | 99.95 | 99.97 |
-| 5.0 bp (+ 8 bp fee) | 99.90 | 99.93 |
-| 10.0 bp (+ 8 bp fee) | 99.80 | 99.85 |
+| 0.0 bp (+ 8 bp fee) | 100.21 | 100.13 |
+| 2.5 bp (+ 8 bp fee) | 100.16 | 100.09 |
+| 5.0 bp (+ 8 bp fee) | 100.11 | 100.05 |
+| 10.0 bp (+ 8 bp fee) | 100.01 | 99.97 |
 
 ## Latest signal diagnostics
 
@@ -51,9 +51,89 @@
 
 ![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)
 
+#### Exposure (entry-notional basis)
+
+| Measure | Value |
+|---|---:|
+| Open positions (long / short) | 285 / 285 |
+| Long entry notional (USDT) | 100.0000 |
+| Short entry notional (USDT) | 100.0000 |
+| Net entry exposure (USDT) | 0.0000 |
+| Gross entry exposure (USDT) | 200.0000 |
+| Gross entry exposure / initial NAV | 2.0000x |
+| Net target weight / initial NAV | 0.0000x |
+| Largest position (USDT / % NAV) | 0.3509 / 0.3509% |
+| Average position entry notional (USDT) | 0.3509 |
+
+#### Trade history
+
+Ledger totals for this path: **570 open**, **0 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
+
+| Entry UTC | Exit UTC | Symbol | Side | Status | Entry price | Entry notional (USDT) | Exit price | Net realized P&L (USDT) |
+|---|---|---|---|---|---:|---:|---:|---:|
+| 2026-12-14T21:37:37Z | — | 0G_USDT | short | OPEN | 0.0764 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | 1000000BABYDOGE_USDT | short | OPEN | 0.0002042 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | 1INCH_USDT | short | OPEN | 0.04661 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | 2Z_USDT | short | OPEN | 0.01281 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | AALSTOCK_USDT | long | OPEN | 12.742 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | AAPLSTOCK_USDT | long | OPEN | 333.17 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ABNBSTOCK_USDT | long | OPEN | 185.95 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ABTSTOCK_USDT | long | OPEN | 103.61 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ACH_USDT | short | OPEN | 0.00283 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ACNSTOCK_USDT | long | OPEN | 234.86 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ACT_USDT | long | OPEN | 0.007428 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ACU_USDT | long | OPEN | 0.09026 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | ADA_USDT | short | OPEN | 0.1194 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | AEON1_USDT | short | OPEN | 0.01178 | 0.3509 | — | — |
+| 2026-12-14T21:37:37Z | — | AERO_USDT | short | OPEN | 0.3283 | 0.3509 | — | — |
+
+Open-trade P&L is not shown per symbol because the persisted position ledger stores entry marks; aggregate marked NAV includes current unrealized P&L.
+
+Complete records: [append-only event ledger](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/events.jsonl) · [current paper positions](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/paper_state.json).
+
 ### Risk-matched inverse volatility
 
 ![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)
+
+#### Exposure (entry-notional basis)
+
+| Measure | Value |
+|---|---:|
+| Open positions (long / short) | 285 / 285 |
+| Long entry notional (USDT) | 83.0063 |
+| Short entry notional (USDT) | 83.0063 |
+| Net entry exposure (USDT) | -0.0000 |
+| Gross entry exposure (USDT) | 166.0126 |
+| Gross entry exposure / initial NAV | 1.6601x |
+| Net target weight / initial NAV | -0.0000x |
+| Largest position (USDT / % NAV) | 17.8444 / 17.8444% |
+| Average position entry notional (USDT) | 0.2913 |
+
+#### Trade history
+
+Ledger totals for this path: **570 open**, **0 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
+
+| Entry UTC | Exit UTC | Symbol | Side | Status | Entry price | Entry notional (USDT) | Exit price | Net realized P&L (USDT) |
+|---|---|---|---|---|---:|---:|---:|---:|
+| 2026-12-14T21:37:37Z | — | USDC_USDT | long | OPEN | 1.00011 | 17.8444 | — | — |
+| 2026-12-14T21:37:37Z | — | EUR_USDT | short | OPEN | 1.0749 | 3.9130 | — | — |
+| 2026-12-14T21:37:37Z | — | TRY_USDT | short | OPEN | 0.01953 | 3.6268 | — | — |
+| 2026-12-14T21:37:37Z | — | AUD_USDT | short | OPEN | 0.6459 | 2.7186 | — | — |
+| 2026-12-14T21:37:37Z | — | TLT_USDT | long | OPEN | 82.57 | 1.2960 | — | — |
+| 2026-12-14T21:37:37Z | — | BPSTOCK_USDT | short | OPEN | 41.96 | 0.8684 | — | — |
+| 2026-12-14T21:37:37Z | — | COSTSTOCK_USDT | long | OPEN | 1036.73 | 0.8402 | — | — |
+| 2026-12-14T21:37:37Z | — | XLU_USDT | long | OPEN | 42.233 | 0.8376 | — | — |
+| 2026-12-14T21:37:37Z | — | INDA_USDT | long | OPEN | 53.36 | 0.8102 | — | — |
+| 2026-12-14T21:37:37Z | — | LEAD_USDT | long | OPEN | 1866.43 | 0.7931 | — | — |
+| 2026-12-14T21:37:37Z | — | SUN_USDT | short | OPEN | 0.013254 | 0.7864 | — | — |
+| 2026-12-14T21:37:37Z | — | BRKBSTOCK_USDT | long | OPEN | 562.49 | 0.7858 | — | — |
+| 2026-12-14T21:37:37Z | — | OXYSTOCK_USDT | short | OPEN | 49.27 | 0.7697 | — | — |
+| 2026-12-14T21:37:37Z | — | MCDSTOCK_USDT | long | OPEN | 287.44 | 0.7514 | — | — |
+| 2026-12-14T21:37:37Z | — | AAPLSTOCK_USDT | long | OPEN | 333.17 | 0.7393 | — | — |
+
+Open-trade P&L is not shown per symbol because the persisted position ledger stores entry marks; aggregate marked NAV includes current unrealized P&L.
+
+Complete records: [append-only event ledger](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/events.jsonl) · [current paper positions](https://github.com/takenthatusernameis-collab/SORTINO-FUNDING/blob/paper-state/paper_state.json).
 
 ## Interpretation boundary
 
