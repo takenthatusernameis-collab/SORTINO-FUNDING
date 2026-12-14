@@ -54,6 +54,19 @@ class MEXCPublicClientTests(unittest.TestCase):
         self.assertEqual(ticker["mark_price"], 12.5)
         self.assertEqual(ticker["last_price"], 12.4)
 
+    def test_missing_ticker_funding_is_not_converted_to_zero(self):
+        client = self.make_client(lambda path, params: {
+            "success": True, "code": 0,
+            "data": [{
+                "symbol": "ABC_USDT", "timestamp": 1_800_000_000_000,
+                "fairPrice": "12.5", "lastPrice": "12.4",
+                "nextSettleTime": 1_800_000_100_000,
+            }],
+        })
+        ticker = client.tickers()["ABC_USDT"]
+        self.assertIsNone(ticker["funding_rate"])
+        self.assertEqual(ticker["next_funding_timestamp_ms"], 1_800_000_100_000)
+
     def test_candles_normalize_unix_second_timestamps(self):
         stamp = 1_800_000_000
         def handler(path, params):
