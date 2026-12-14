@@ -1,0 +1,7 @@
+# Forward paper activation
+
+This one-shot activation marker requests the SORTINO-FUNDING public-data paper workflow to perform its first forward cycle.
+
+Scope: PAPER ONLY. Public MEXC market data only. No API credentials, private account access, wallet access, live orders, transfers, testnet, or real capital.
+
+The first successfully completed cycle records its actual server timestamp as activation time. No historical trades or P&L are backdated. The existing five-minute UTC monitoring schedule remains unchanged.
