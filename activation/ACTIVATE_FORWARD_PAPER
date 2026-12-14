@@ -10,3 +10,5 @@ Retry after fixing the GitHub Actions SHA-256 checkout configuration. This commi
 
 Post-activation validation cycle: run the current regression suite, migrate the legacy candle folder to data/candles, correct the first-execution activation timestamp, and take a snapshot-only mark. The daily watermark must prevent a duplicate portfolio decision.
 Report enhancement refresh: publish per-portfolio exposure breakdowns and path-specific shadow trade history alongside both equity curves. Keep the existing strategy, daily-decision watermark, and five-minute schedule unchanged.
+
+Funding-filter daily strategy v4 validation: run regression tests and one snapshot-only status refresh. Push events are not permitted to rebalance; only the scheduled daily-close event may consume the daily watermark. Preserve the existing open paper book and append-only event history until that scheduled decision.
