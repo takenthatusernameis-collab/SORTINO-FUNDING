@@ -1,0 +1,126 @@
+name: "SORTINO FUNDING — MEXC FORWARD PAPER ONLY"
+run-name: "Sortino Funding paper cycle — \${{ github.event_name }} — run #\${{ github.run_number }}"
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      confirm_paper_only:
+        description: "Confirm public-data paper simulation only; no live orders or account access."
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: sortino-funding-paper-single-writer
+  cancel-in-progress: false
+jobs:
+  cycle:
+    if: github.event_name == 'schedule' || inputs.confirm_paper_only == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out strategy and reporting source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: strategy
+          fetch-depth: 0
+      - name: Restore persistent public market data
+        uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: market-data
+          fetch-depth: 0
+      - name: Restore persistent paper account and event journal
+        uses: actions/checkout@v4
+        with:
+          ref: paper-state
+          path: paper-state
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: strategy/pyproject.toml
+      - name: Install package and run focused tests
+        working-directory: strategy
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+          python -m pytest
+      - name: Run forward Sortino / funding paper cycle
+        id: cycle
+        working-directory: strategy
+        shell: bash
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          mkdir -p ../market-data/data/reports
+          set -o pipefail
+          python scripts/paper_cycle.py --market-data-dir ../market-data --paper-state-dir ../paper-state --report-dir . \
+            | tee ../market-data/data/reports/workflow-last-run.log
+      - name: Persist public MEXC data and coverage diagnostics
+        if: always()
+        working-directory: market-data
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -d data ]; then
+            git add -f data/
+            if ! git diff --cached --quiet; then
+              git commit -m "Append Sortino Funding public MEXC market data"
+              git push origin HEAD:market-data
+            fi
+          fi
+      - name: Persist paper account, portfolio snapshots and append-only events
+        if: always() && steps.cycle.outcome == 'success'
+        working-directory: paper-state
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f paper_state.json events.jsonl snapshots.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "Append Sortino Funding paper account state"
+            git push origin HEAD:paper-state
+          fi
+      - name: Publish readable paper status and equity curves to main
+        if: always() && steps.cycle.outcome == 'success'
+        working-directory: strategy
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            git add PAPER_STATUS.md PAPER_TRADE_JOURNAL.md PAPER_CYCLE_RESULT.json equal_exposure_equity_curve.svg inverse_volatility_equity_curve.svg
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Refresh Sortino Funding forward paper status [skip ci]"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Concurrent main update; retrying."
+          done
+          echo "Unable to publish status after three attempts."
+          exit 1
+      - name: Upload cycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sortino-funding-paper-\${{ github.run_id }}
+          path: |
+            strategy/PAPER_STATUS.md
+            strategy/PAPER_TRADE_JOURNAL.md
+            strategy/PAPER_CYCLE_RESULT.json
+            strategy/equal_exposure_equity_curve.svg
+            strategy/inverse_volatility_equity_curve.svg
+            market-data/data/coverage/
+            market-data/data/reports/
+            paper-state/paper_state.json
+            paper-state/events.jsonl
+            paper-state/snapshots.csv
+          if-no-files-found: warn
+          retention-days: 30

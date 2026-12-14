@@ -1,0 +1,897 @@
+"""Forward-only Sortino/funding paper book, persistence, and reporting."""
+from __future__ import annotations
+
+import copy
+import csv
+import json
+import math
+import os
+import statistics
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .mexc import DAY_MS, MEXCAPIError, MEXCPublicClient
+
+INITIAL_NAV = 100.0
+LOOKBACK_RETURNS = 60
+MIN_CANDIDATES = 100
+TAIL_FRACTION = 0.30
+FEE_RATE = 0.0008
+BASE_SLIPPAGE_RATE = 0.0005
+MARK_MAX_AGE_MS = 300_000
+COST_SENSITIVITY_BPS = (0.0, 2.5, 5.0, 10.0)
+ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
+STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
+
+
+class PaperCycleError(RuntimeError):
+    """A cycle could not be completed safely; persistent paper state is not advanced."""
+
+
+def utc_string(timestamp_ms: int) -> str:
+    return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sortino_score(returns: list[float]) -> float:
+    """Zero-target annualized Sortino; downside RMS is computed over all 60 returns."""
+    if len(returns) != LOOKBACK_RETURNS or any(not math.isfinite(float(x)) for x in returns):
+        raise ValueError("Sortino requires exactly 60 finite daily returns")
+    mean = statistics.fmean(returns)
+    downside_rms = math.sqrt(statistics.fmean(min(float(x), 0.0) ** 2 for x in returns))
+    if downside_rms == 0:
+        value = math.inf if mean > 0 else -math.inf if mean < 0 else 0.0
+    else:
+        value = mean / downside_rms
+    return value * math.sqrt(365.0)
+
+
+def build_signal(candles: list[dict[str, Any]], symbol: str) -> dict[str, Any] | None:
+    """Build a signal only from 61 consecutive completed daily closes ending on the signal bar."""
+    ordered = sorted(candles, key=lambda row: int(row["timestamp_ms"]))
+    if len(ordered) < LOOKBACK_RETURNS + 1:
+        return None
+    window = ordered[-(LOOKBACK_RETURNS + 1):]
+    stamps = [int(row["timestamp_ms"]) for row in window]
+    if any(b - a != DAY_MS for a, b in zip(stamps, stamps[1:])):
+        return None
+    closes = [float(row["close"]) for row in window]
+    if any(not math.isfinite(x) or x <= 0 for x in closes):
+        return None
+    returns = [b / a - 1.0 for a, b in zip(closes, closes[1:])]
+    if any(not math.isfinite(x) for x in returns):
+        return None
+    return {
+        "symbol": symbol,
+        "timestamp_ms": stamps[-1],
+        "close": closes[-1],
+        "returns": returns,
+        "long_score": sortino_score(returns),
+        "short_score": sortino_score([-x for x in returns]),
+        "volatility_30d": statistics.pstdev(returns[-30:]),
+    }
+
+
+def select_portfolio(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return frozen top-30% tails; overlap is a construction error, never repaired by substitution."""
+    if len(candidates) < MIN_CANDIDATES:
+        raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
+    count = max(1, int(math.floor(TAIL_FRACTION * len(candidates))))
+    longs = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))[:count]
+    shorts = sorted(candidates, key=lambda x: (-x["short_score"], x["symbol"]))[:count]
+    overlap = sorted({x["symbol"] for x in longs} & {x["symbol"] for x in shorts})
+    if overlap:
+        raise PaperCycleError("Long/short overlap; substitutions are prohibited: " + ",".join(overlap[:8]))
+    return longs, shorts
+
+
+def _read_candles(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    output = []
+    with path.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            try:
+                output.append({
+                    "timestamp_ms": int(row["timestamp_ms"]),
+                    "open": float(row["open"]), "high": float(row["high"]),
+                    "low": float(row["low"]), "close": float(row["close"]),
+                    "volume_contracts": float(row.get("volume_contracts") or 0),
+                    "turnover_quote": float(row.get("turnover_quote") or 0),
+                })
+            except (KeyError, TypeError, ValueError):
+                continue
+    return sorted({int(x["timestamp_ms"]): x for x in output}.values(), key=lambda x: x["timestamp_ms"])
+
+
+def _write_candles(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=[
+            "timestamp_ms", "open", "high", "low", "close", "volume_contracts", "turnover_quote"
+        ])
+        writer.writeheader()
+        writer.writerows(sorted(rows, key=lambda x: int(x["timestamp_ms"]))[-100:])
+    temporary.replace(path)
+
+
+def _append_rows(path: Path, rows: list[dict[str, Any]], key_field: str) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    existing = set()
+    if path.exists():
+        with path.open(newline="", encoding="utf-8") as handle:
+            existing = {str(row.get(key_field, "")) for row in csv.DictReader(handle)}
+    new_rows = [row for row in rows if str(row.get(key_field, "")) not in existing]
+    if not new_rows:
+        return 0
+    has_header = path.exists() and path.stat().st_size > 0
+    fields = list(new_rows[0])
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        if not has_header:
+            writer.writeheader()
+        writer.writerows(new_rows)
+    return len(new_rows)
+
+
+def _atomic_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def _load_state(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {
+            "schema_version": 1,
+            "account_id": ACCOUNT_ID,
+            "strategy_id": STRATEGY_ID,
+            "created_at_utc": utc_string(int(datetime.now(timezone.utc).timestamp() * 1000)),
+            "initial_nav": INITIAL_NAV,
+            "last_processed_bar_ms": 0,
+            "last_cycle_at_ms": 0,
+            "last_snapshot_at_ms": 0,
+            "paths": {
+                name: {
+                    "positions": [], "price_pnl": 0.0, "funding_pnl": 0.0,
+                    "costs": 0.0, "turnover_notional": 0.0, "peak_nav": INITIAL_NAV,
+                    "last_nav": INITIAL_NAV, "max_drawdown": 0.0,
+                    "gross_exposure_multiple": 0.0, "risk_match_multiplier": 1.0,
+                }
+                for name in ("equal", "inverse_vol")
+            },
+            "snapshot_count": 0,
+            "last_decision": None,
+        }
+    state = json.loads(path.read_text(encoding="utf-8"))
+    if state.get("schema_version") != 1 or state.get("account_id") != ACCOUNT_ID:
+        raise PaperCycleError("Paper-state schema/account mismatch; refusing to overwrite state")
+    if set(state.get("paths", {})) != {"equal", "inverse_vol"}:
+        raise PaperCycleError("Paper-state portfolio paths are incomplete")
+    return state
+
+
+def _save_event(path: Path, event: dict[str, Any], seen: set[str]) -> bool:
+    event_id = str(event["event_id"])
+    if event_id in seen:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
+    seen.add(event_id)
+    return True
+
+
+def _load_seen_events(path: Path) -> set[str]:
+    seen = set()
+    if not path.exists():
+        return seen
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                seen.add(str(json.loads(line)["event_id"]))
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+                continue
+    return seen
+
+
+def _history_path(data_root: Path, symbol: str) -> Path:
+    return data_root / "data" / "candles" / (symbol.replace("/", "_") + ".csv")
+
+
+def _refresh_candles(
+    client: MEXCPublicClient, data_root: Path, symbol: str,
+    latest_bar_open_ms: int, listing_time_ms: int | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    path = _history_path(data_root, symbol)
+    rows = _read_candles(path)
+    first_required = latest_bar_open_ms - LOOKBACK_RETURNS * DAY_MS
+    if listing_time_ms:
+        listing = int(listing_time_ms)
+        if listing < 100_000_000_000:
+            listing *= 1_000
+        first_required = max(first_required, (listing // DAY_MS) * DAY_MS)
+    last_required = latest_bar_open_ms
+    by_stamp = {int(row["timestamp_ms"]): row for row in rows}
+    missing = [
+        stamp for stamp in range(first_required, last_required + 1, DAY_MS)
+        if stamp not in by_stamp
+    ]
+    error = None
+    # Request contiguous missing blocks, not one candle call per bar.
+    blocks: list[list[int]] = []
+    for stamp in missing:
+        if not blocks or stamp != blocks[-1][-1] + DAY_MS:
+            blocks.append([stamp])
+        else:
+            blocks[-1].append(stamp)
+    for block in blocks:
+        try:
+            fetched = client.candles(
+                symbol,
+                start_timestamp_ms=block[0],
+                end_timestamp_ms=block[-1] + DAY_MS,
+                interval="Day1",
+            )
+            for row in fetched:
+                by_stamp[int(row["timestamp_ms"])] = row
+        except Exception as exc:
+            error = type(exc).__name__ + ": " + str(exc)[:180]
+            break
+    merged = sorted(by_stamp.values(), key=lambda row: int(row["timestamp_ms"]))
+    # Persist only a rolling research window; retain enough buffer to repair small gaps.
+    _write_candles(path, merged)
+    return merged, error
+
+
+def _portfolio_return_series(
+    longs: list[dict[str, Any]], shorts: list[dict[str, Any]],
+    long_weights: dict[str, float], short_weights: dict[str, float],
+) -> list[float]:
+    series = []
+    for index in range(LOOKBACK_RETURNS):
+        long_return = sum(long_weights[x["symbol"]] * x["returns"][index] for x in longs)
+        short_return = sum(short_weights[x["symbol"]] * x["returns"][index] for x in shorts)
+        series.append(long_return - short_return)
+    return series
+
+
+def inverse_volatility_weights(
+    longs: list[dict[str, Any]], shorts: list[dict[str, Any]]
+) -> tuple[dict[str, float] | None, dict[str, float] | None, float | None, str | None]:
+    """Build inverse-30d-vol leg weights and scale the same basket to equal-path 60d risk."""
+    selected = longs + shorts
+    if any(not math.isfinite(x["volatility_30d"]) or x["volatility_30d"] <= 0 for x in selected):
+        return None, None, None, "A selected asset has zero/undefined 30-day volatility"
+    def normalized(items: list[dict[str, Any]]) -> dict[str, float]:
+        raw = {x["symbol"]: 1.0 / x["volatility_30d"] for x in items}
+        total = sum(raw.values())
+        return {key: value / total for key, value in raw.items()}
+    long_w = normalized(longs)
+    short_w = normalized(shorts)
+    equal_series = _portfolio_return_series(
+        longs, shorts,
+        {x["symbol"]: 1.0 / len(longs) for x in longs},
+        {x["symbol"]: 1.0 / len(shorts) for x in shorts},
+    )
+    inv_series = _portfolio_return_series(longs, shorts, long_w, short_w)
+    inv_risk = statistics.pstdev(inv_series)
+    equal_risk = statistics.pstdev(equal_series)
+    if inv_risk <= 0 or equal_risk <= 0:
+        return None, None, None, "Trailing 60-day basket volatility is zero"
+    scale = equal_risk / inv_risk
+    return long_w, short_w, scale, None
+
+
+def _current_nav(path_state: dict[str, Any], initial_nav: float) -> float:
+    return (
+        initial_nav + float(path_state["price_pnl"]) + float(path_state["funding_pnl"])
+        - float(path_state["costs"])
+    )
+
+
+def _close_positions(
+    path_name: str, path_state: dict[str, Any], close_prices: dict[str, float],
+    funding_by_symbol: dict[str, list[dict[str, Any]]], exit_time_ms: int,
+    events_path: Path, seen: set[str],
+) -> None:
+    for position in list(path_state["positions"]):
+        symbol = position["symbol"]
+        if symbol not in close_prices:
+            raise PaperCycleError("Cannot close held position without a completed close: " + symbol)
+        entry_ms = int(position["entry_time_ms"])
+        exit_price = float(close_prices[symbol])
+        sign = 1.0 if position["side"] == "long" else -1.0
+        quantity = float(position["quantity_base"])
+        price_pnl = sign * quantity * (exit_price - float(position["entry_price"]))
+        eligible_funding = [
+            row for row in funding_by_symbol.get(symbol, [])
+            if entry_ms < int(row["timestamp_ms"]) < exit_time_ms
+        ]
+        funding_rate_sum = sum(float(row["funding_rate"]) for row in eligible_funding)
+        funding_cash = -sign * float(position["entry_notional"]) * funding_rate_sum
+        close_notional = abs(quantity * exit_price)
+        path_state["price_pnl"] += price_pnl
+        path_state["funding_pnl"] += funding_cash
+        path_state["costs"] += close_notional * (FEE_RATE + BASE_SLIPPAGE_RATE)
+        path_state["turnover_notional"] += close_notional
+        _save_event(events_path, {
+            "event_id": "close:" + path_name + ":" + symbol + ":" + str(exit_time_ms),
+            "event_type": "POSITION_CLOSED",
+            "timestamp_ms": exit_time_ms,
+            "timestamp_utc": utc_string(exit_time_ms),
+            "path": path_name,
+            "symbol": symbol,
+            "side": position["side"],
+            "entry_time_ms": entry_ms,
+            "entry_price": position["entry_price"],
+            "exit_price": exit_price,
+            "quantity_base": quantity,
+            "price_pnl_usdt": price_pnl,
+            "funding_rate_sum": funding_rate_sum,
+            "funding_pnl_usdt": funding_cash,
+            "funding_event_count": len(eligible_funding),
+            "funding_notional_method": "entry-notional proxy",
+            "close_turnover_usdt": close_notional,
+            "estimated_cost_usdt": close_notional * (FEE_RATE + BASE_SLIPPAGE_RATE),
+        }, seen)
+        for row in eligible_funding:
+            _save_event(events_path, {
+                "event_id": "funding:" + path_name + ":" + symbol + ":" + str(row["timestamp_ms"]),
+                "event_type": "FUNDING_SETTLEMENT",
+                "timestamp_ms": int(row["timestamp_ms"]),
+                "timestamp_utc": utc_string(int(row["timestamp_ms"])),
+                "path": path_name,
+                "symbol": symbol,
+                "side": position["side"],
+                "funding_rate": float(row["funding_rate"]),
+                "entry_notional_usdt": float(position["entry_notional"]),
+                "cash_flow_usdt": -sign * float(position["entry_notional"]) * float(row["funding_rate"]),
+                "settlement_timestamp_semantics": "MEXC settleTime event timestamp",
+            }, seen)
+    path_state["positions"] = []
+
+
+def _open_positions(
+    path_name: str, path_state: dict[str, Any], weights: dict[str, float],
+    prices: dict[str, float], entry_time_ms: int, initial_nav: float,
+    events_path: Path, seen: set[str],
+) -> None:
+    nav = _current_nav(path_state, initial_nav)
+    if not math.isfinite(nav) or nav <= 0:
+        raise PaperCycleError("Paper NAV is non-positive; refusing new exposure")
+    positions = []
+    for symbol in sorted(weights):
+        weight = float(weights[symbol])
+        if weight == 0:
+            continue
+        price = float(prices[symbol])
+        if not math.isfinite(price) or price <= 0:
+            raise PaperCycleError("Invalid entry close for " + symbol)
+        notional = nav * abs(weight)
+        quantity = notional / price
+        side = "long" if weight > 0 else "short"
+        cost = notional * (FEE_RATE + BASE_SLIPPAGE_RATE)
+        path_state["costs"] += cost
+        path_state["turnover_notional"] += notional
+        position = {
+            "symbol": symbol, "side": side, "quantity_base": quantity,
+            "entry_price": price, "entry_time_ms": entry_time_ms,
+            "entry_notional": notional, "target_weight": weight,
+        }
+        positions.append(position)
+        _save_event(events_path, {
+            "event_id": "open:" + path_name + ":" + symbol + ":" + str(entry_time_ms),
+            "event_type": "POSITION_OPENED",
+            "timestamp_ms": entry_time_ms,
+            "timestamp_utc": utc_string(entry_time_ms),
+            "path": path_name,
+            "symbol": symbol,
+            "side": side,
+            "entry_price": price,
+            "entry_notional_usdt": notional,
+            "quantity_base_fractional": quantity,
+            "target_weight_of_nav": weight,
+            "estimated_entry_cost_usdt": cost,
+            "execution_model": "fractional theoretical shadow fill; not exchange-lot executable",
+        }, seen)
+    path_state["positions"] = positions
+    path_state["gross_exposure_multiple"] = sum(abs(float(x["target_weight"])) for x in positions)
+
+
+def _mark_paths(
+    state: dict[str, Any], ticker_map: dict[str, dict[str, Any]], server_ms: int
+) -> tuple[bool, str, dict[str, Any]]:
+    required = {
+        position["symbol"]
+        for path_state in state["paths"].values()
+        for position in path_state["positions"]
+    }
+    missing = []
+    marks = {}
+    for symbol in sorted(required):
+        ticker = ticker_map.get(symbol)
+        if ticker is None:
+            missing.append(symbol + ":MISSING_TICKER")
+            continue
+        age = server_ms - int(ticker["timestamp_ms"])
+        if age < -30_000 or age > MARK_MAX_AGE_MS:
+            missing.append(symbol + ":STALE_TICKER:" + str(age))
+            continue
+        marks[symbol] = float(ticker["mark_price"])
+    if missing:
+        result = {}
+        for name, path_state in state["paths"].items():
+            unrealized = float(path_state.get("last_unrealized_pnl", 0.0))
+            nav = _current_nav(path_state, float(state["initial_nav"])) + unrealized
+            peak = max(float(path_state["peak_nav"]), nav)
+            drawdown = nav / peak - 1.0 if peak > 0 else -1.0
+            path_state["last_nav"] = nav
+            path_state["max_drawdown"] = min(float(path_state["max_drawdown"]), drawdown)
+            result[name] = {"nav": nav, "unrealized_pnl": unrealized, "drawdown": drawdown, "position_count": len(path_state["positions"])}
+        return False, "; ".join(missing[:12]), result
+    result = {}
+    for name, path_state in state["paths"].items():
+        unrealized = 0.0
+        for position in path_state["positions"]:
+            sign = 1.0 if position["side"] == "long" else -1.0
+            mark = marks.get(position["symbol"], float(position["entry_price"]))
+            unrealized += sign * float(position["quantity_base"]) * (
+                mark - float(position["entry_price"])
+            )
+        nav = _current_nav(path_state, float(state["initial_nav"])) + unrealized
+        if not math.isfinite(nav):
+            raise PaperCycleError("Non-finite marked NAV for " + name)
+        peak = max(float(path_state["peak_nav"]), nav)
+        drawdown = nav / peak - 1.0 if peak > 0 else -1.0
+        path_state["peak_nav"] = peak
+        path_state["last_nav"] = nav
+        path_state["max_drawdown"] = min(float(path_state["max_drawdown"]), drawdown)
+        result[name] = {
+            "nav": nav, "unrealized_pnl": unrealized, "drawdown": drawdown,
+            "position_count": len(path_state["positions"]),
+        }
+    return True, "COMPLETE", result
+
+
+def _append_snapshot(path: Path, row: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "timestamp_ms", "timestamp_utc", "equal_nav", "equal_drawdown",
+        "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
+    ]
+    if path.exists():
+        with path.open(newline="", encoding="utf-8") as handle:
+            for existing in csv.DictReader(handle):
+                if str(existing.get("timestamp_ms")) == str(row["timestamp_ms"]):
+                    return
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        if path.stat().st_size == 0:
+            writer.writeheader()
+        writer.writerow(row)
+
+
+def _svg_curve(snapshot_path: Path, output_path: Path, nav_key: str, dd_key: str, title: str) -> None:
+    rows = []
+    if snapshot_path.exists():
+        with snapshot_path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))[-2_000:]
+    points = []
+    for row in rows:
+        try:
+            nav = float(row[nav_key])
+            dd = float(row[dd_key])
+            if math.isfinite(nav) and math.isfinite(dd):
+                points.append((nav, dd))
+        except (KeyError, TypeError, ValueError):
+            continue
+    width, height, margin = 960, 440, 42
+    if not points:
+        points = [(INITIAL_NAV, 0.0)]
+    lo, hi = min(x[0] for x in points), max(x[0] for x in points)
+    if hi <= lo:
+        hi = lo + 1.0
+    ylo, yhi = min(x[1] for x in points), max(x[1] for x in points)
+    if yhi <= ylo:
+        ylo -= 0.01
+        yhi += 0.01
+    coords = []
+    for index, (nav, dd) in enumerate(points):
+        x = margin + (width - 2 * margin) * index / max(1, len(points) - 1)
+        y = height - margin - (height - 2 * margin) * (nav - lo) / (hi - lo)
+        coords.append(str(round(x, 2)) + "," + str(round(y, 2)))
+    nav_points = " ".join(coords)
+    latest_nav = points[-1][0]
+    latest_dd = points[-1][1]
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440">'
+        '<rect width="100%" height="100%" fill="white"/>'
+        '<text x="42" y="25" font-family="Arial" font-size="17" font-weight="bold">' + title + '</text>'
+        '<line x1="42" y1="398" x2="918" y2="398" stroke="#999"/>'
+        '<line x1="42" y1="42" x2="42" y2="398" stroke="#999"/>'
+        '<polyline fill="none" stroke="#1769aa" stroke-width="2.2" points="' + nav_points + '"/>'
+        '<text x="42" y="423" font-family="Arial" font-size="11">First snapshot</text>'
+        '<text x="918" y="423" text-anchor="end" font-family="Arial" font-size="11">Latest snapshot</text>'
+        '<text x="918" y="25" text-anchor="end" font-family="Arial" font-size="13">NAV '
+        + format(latest_nav, ".2f") + ' USDT | current DD ' + format(latest_dd * 100, ".2f") + '%</text>'
+        '</svg>'
+    )
+    output_path.write_text(svg + "\n", encoding="utf-8")
+
+
+def _build_reports(
+    state: dict[str, Any], snapshot_path: Path, report_dir: Path,
+    server_ms: int, cycle_status: str, mark_status: str, breadth: dict[str, Any] | None,
+) -> None:
+    report_dir.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "# Sortino Funding — Forward Paper Status", "",
+        "**Status:** " + cycle_status,
+        "",
+        "**Last public-data cycle:** " + utc_string(server_ms),
+        "**Last processed daily close:** " + (
+            utc_string(int(state["last_processed_bar_ms"])) if state["last_processed_bar_ms"] else "not yet processed"
+        ),
+        "**Marking:** " + mark_status,
+        "",
+        "## Strategy",
+        "",
+        "60 completed daily returns; top 30% Sortino longs and top 30% inverted-return Sortino shorts; equal-notional 1.0x NAV long + 1.0x NAV short; daily rebalance. No positive-score gate. Funding is realized cash flow only.",
+        "",
+        "## Portfolio paths",
+        "",
+        "| Metric | Equal exposure | Risk-matched inverse volatility |",
+        "|---|---:|---:|",
+    ]
+    metric_rows = {}
+    for name, label in (("equal", "Equal exposure"), ("inverse_vol", "Risk-matched inverse volatility")):
+        path_state = state["paths"][name]
+        unrealized = float(path_state.get("last_unrealized_pnl", 0.0))
+        nav = float(path_state["last_nav"])
+        metric_rows[name] = {
+            "nav": nav, "return_pct": (nav / float(state["initial_nav"]) - 1) * 100,
+            "price_pnl": float(path_state["price_pnl"]),
+            "funding_pnl": float(path_state["funding_pnl"]),
+            "costs": float(path_state["costs"]),
+            "turnover": float(path_state["turnover_notional"]),
+            "max_drawdown": float(path_state["max_drawdown"]),
+            "positions": len(path_state["positions"]),
+        }
+    for key, label, fmt in (
+        ("nav", "Current marked NAV (USDT)", ".2f"),
+        ("return_pct", "Return since activation", ".2f"),
+        ("price_pnl", "Realized price P&L (USDT)", ".2f"),
+        ("funding_pnl", "Realized funding cash flow (USDT)", ".2f"),
+        ("costs", "Estimated costs (USDT)", ".2f"),
+        ("turnover", "Cumulative traded notional (USDT)", ".2f"),
+        ("max_drawdown", "Maximum marked drawdown", ".2%"),
+        ("positions", "Open shadow positions", ".0f"),
+    ):
+        lines.append("| " + label + " | " + format(metric_rows["equal"][key], fmt) + " | " + format(metric_rows["inverse_vol"][key], fmt) + " |")
+    lines += ["", "## Cost sensitivity", "", "| Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |", "|---:|---:|---:|"]
+    for slip_bps in COST_SENSITIVITY_BPS:
+        rate = FEE_RATE + slip_bps / 10_000
+        navs = []
+        for name in ("equal", "inverse_vol"):
+            p = state["paths"][name]
+            gross = float(state["initial_nav"]) + float(p["price_pnl"]) + float(p["funding_pnl"])
+            unrealized = float(p.get("last_unrealized_pnl", 0.0))
+            navs.append(gross + unrealized - float(p["turnover_notional"]) * rate)
+        lines.append("| " + format(slip_bps, ".1f") + " bp (+ 8 bp fee) | " + format(navs[0], ".2f") + " | " + format(navs[1], ".2f") + " |")
+    if breadth:
+        lines += [
+            "", "## Latest signal diagnostics", "",
+            "- Signal-ready contracts: " + str(breadth.get("signal_ready", 0)),
+            "- Long / short selections: " + str(breadth.get("long_count", 0)) + " / " + str(breadth.get("short_count", 0)),
+            "- Excluded for candle readiness/errors: " + str(breadth.get("not_ready", 0)),
+            "- Inverse-volatility risk match: " + (
+                format(float(breadth["risk_match_multiplier"]), ".4f") + "x"
+                if breadth.get("risk_match_multiplier") is not None else str(breadth.get("inverse_vol_reason", "not available"))
+            ),
+        ]
+    lines += [
+        "", "## Interpretation boundary", "",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Funding uses observed MEXC settlement events and an entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "",
+        "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
+    ]
+    (report_dir / "PAPER_STATUS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _svg_curve(snapshot_path, report_dir / "equal_exposure_equity_curve.svg", "equal_nav", "equal_drawdown", "Sortino Funding — Equal Exposure")
+    _svg_curve(snapshot_path, report_dir / "inverse_volatility_equity_curve.svg", "inverse_vol_nav", "inverse_vol_drawdown", "Sortino Funding — Risk-Matched Inverse Volatility")
+    events_path = snapshot_path.parent / "events.jsonl"
+    journal = ["# Sortino Funding — Paper Trade Journal", "", "Append-only event ledger. The most recent 100 records are shown below.", ""]
+    recent = []
+    if events_path.exists():
+        with events_path.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    recent.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    for event in recent[-100:]:
+        journal.append(
+            "- " + str(event.get("timestamp_utc", "")) + " — **" + str(event.get("event_type", "")) +
+            "** — " + str(event.get("path", "")) + " — " + str(event.get("symbol", "portfolio")) +
+            " — " + json.dumps({k: v for k, v in event.items() if k not in {"event_id", "event_type", "timestamp_utc", "timestamp_ms", "path", "symbol"}}, sort_keys=True)
+        )
+    (report_dir / "PAPER_TRADE_JOURNAL.md").write_text("\n".join(journal) + "\n", encoding="utf-8")
+
+
+def run_cycle(
+    *,
+    market_data_dir: str | Path,
+    paper_state_dir: str | Path,
+    report_dir: str | Path,
+    client: MEXCPublicClient | None = None,
+) -> dict[str, Any]:
+    """Run one idempotent five-minute monitor and (when due) one daily decision."""
+    market_root = Path(market_data_dir)
+    state_root = Path(paper_state_dir)
+    report_root = Path(report_dir)
+    market_data = market_root / "data"
+    state_path = state_root / "paper_state.json"
+    events_path = state_root / "events.jsonl"
+    snapshots_path = state_root / "snapshots.csv"
+    market_data.mkdir(parents=True, exist_ok=True)
+    state_root.mkdir(parents=True, exist_ok=True)
+    client = client or MEXCPublicClient()
+    state = _load_state(state_path)
+    seen = _load_seen_events(events_path)
+
+    server_ms = client.server_time_ms()
+    if server_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock")
+    ticker_map = client.tickers()
+    last_complete_open_ms = (server_ms // DAY_MS) * DAY_MS - DAY_MS
+    decision_time_ms = last_complete_open_ms + DAY_MS
+    if decision_time_ms <= 0:
+        raise PaperCycleError("Unable to identify latest completed UTC daily candle")
+
+    cycle_status = "SNAPSHOT_ONLY"
+    breadth = None
+    if int(state["last_processed_bar_ms"]) < decision_time_ms:
+        cycle_status = _run_daily_decision(
+            client, state, market_data, events_path, seen,
+            decision_time_ms, last_complete_open_ms,
+        )
+        breadth = state.get("latest_breadth")
+
+    marks_complete, mark_status, marked = _mark_paths(state, ticker_map, server_ms)
+    if marks_complete:
+        for name in ("equal", "inverse_vol"):
+            state["paths"][name]["last_unrealized_pnl"] = marked[name]["unrealized_pnl"]
+        equal = marked["equal"]
+        inverse = marked["inverse_vol"]
+        _append_snapshot(snapshots_path, {
+            "timestamp_ms": server_ms,
+            "timestamp_utc": utc_string(server_ms),
+            "equal_nav": format(equal["nav"], ".12f"),
+            "equal_drawdown": format(equal["drawdown"], ".12f"),
+            "inverse_vol_nav": format(inverse["nav"], ".12f"),
+            "inverse_vol_drawdown": format(inverse["drawdown"], ".12f"),
+            "mark_status": "COMPLETE",
+        })
+        state["snapshot_count"] = int(state.get("snapshot_count", 0)) + 1
+        state["last_snapshot_at_ms"] = server_ms
+    state["last_cycle_at_ms"] = server_ms
+    state["last_cycle_status"] = cycle_status
+    state["last_mark_status"] = mark_status
+    _atomic_json(state_path, state)
+    _build_reports(state, snapshots_path, report_root, server_ms, cycle_status, mark_status, breadth)
+    return {
+        "status": cycle_status,
+        "server_time_utc": utc_string(server_ms),
+        "latest_completed_bar_open_utc": utc_string(last_complete_open_ms),
+        "daily_decision_time_utc": utc_string(decision_time_ms),
+        "daily_decision_due": cycle_status != "SNAPSHOT_ONLY",
+        "mark_status": mark_status,
+        "snapshot_count": int(state["snapshot_count"]),
+        "last_processed_bar_ms": int(state["last_processed_bar_ms"]),
+        "equal_nav": float(state["paths"]["equal"]["last_nav"]),
+        "inverse_vol_nav": float(state["paths"]["inverse_vol"]["last_nav"]),
+        "breadth": breadth,
+    }
+
+
+def _run_daily_decision(
+    client: MEXCPublicClient, state: dict[str, Any], market_data: Path,
+    events_path: Path, seen: set[str], decision_time_ms: int, latest_bar_open_ms: int,
+) -> str:
+    instruments = client.instruments()
+    if len(instruments) < MIN_CANDIDATES:
+        raise PaperCycleError("Active USDT-settled universe below minimum breadth; no state advanced")
+    universe_dir = market_data / "universe"
+    universe_dir.mkdir(parents=True, exist_ok=True)
+    snapshot = {
+        "captured_at_utc": utc_string(client.server_time_ms()),
+        "eligible_contract_count": len(instruments),
+        "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
+        "instruments": instruments,
+    }
+    _atomic_json(universe_dir / "current.json", snapshot)
+    _atomic_json(universe_dir / ("snapshot-" + str(decision_time_ms) + ".json"), snapshot)
+    held_symbols = {
+        position["symbol"]
+        for path_state in state["paths"].values()
+        for position in path_state["positions"]
+    }
+    candle_rows: dict[str, list[dict[str, Any]]] = {}
+    coverage_rows = []
+    candidates = []
+    errors = 0
+    for instrument in instruments:
+        symbol = instrument["symbol"]
+        try:
+            rows, error = _refresh_candles(
+                client, market_data, symbol, latest_bar_open_ms, instrument.get("create_time_ms") or instrument.get("opening_time_ms")
+            )
+            candle_rows[symbol] = rows
+            signal = build_signal(rows, symbol)
+            if signal is not None and int(signal["timestamp_ms"]) != latest_bar_open_ms:
+                signal = None
+                reason = "LATEST_COMPLETED_DAILY_CANDLE_MISSING"
+            else:
+                reason = "READY" if signal else "INSUFFICIENT_OR_NONCONSECUTIVE_61_DAILY_CLOSES"
+            if signal:
+                candidates.append(signal)
+            if error:
+                reason = "CANDLE_API_ERROR: " + error
+                errors += 1
+            coverage_rows.append({
+                "symbol": symbol, "status": reason,
+                "candle_rows_retained": len(rows),
+                "latest_candle_open_ms": max((int(x["timestamp_ms"]) for x in rows), default=0),
+            })
+        except Exception as exc:
+            errors += 1
+            coverage_rows.append({
+                "symbol": symbol, "status": "CANDLE_ERROR: " + type(exc).__name__ + ": " + str(exc)[:160],
+                "candle_rows_retained": 0, "latest_candle_open_ms": 0,
+            })
+    # Held positions must have a valid completed exit candle even after delisting from the active universe.
+    for symbol in sorted(held_symbols - set(candle_rows)):
+        rows, error = _refresh_candles(client, market_data, symbol, latest_bar_open_ms)
+        if error or not any(int(x["timestamp_ms"]) == latest_bar_open_ms for x in rows):
+            raise PaperCycleError("Cannot obtain a valid completed exit candle for held " + symbol + ": " + str(error))
+        candle_rows[symbol] = rows
+
+    coverage_dir = market_data / "coverage"
+    coverage_dir.mkdir(parents=True, exist_ok=True)
+    with (coverage_dir / "latest.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["symbol", "status", "candle_rows_retained", "latest_candle_open_ms"])
+        writer.writeheader()
+        writer.writerows(coverage_rows)
+
+    if len(candidates) < MIN_CANDIDATES:
+        raise PaperCycleError(
+            "Signal-ready universe below " + str(MIN_CANDIDATES) + " (" + str(len(candidates)) +
+            " ready of " + str(len(instruments)) + "); failed refresh does not consume the daily watermark"
+        )
+
+    construction_error = None
+    try:
+        longs, shorts = select_portfolio(candidates)
+    except PaperCycleError as exc:
+        construction_error = str(exc)
+        longs, shorts = [], []
+
+    close_prices = {}
+    for symbol in held_symbols:
+        rows = candle_rows.get(symbol, _read_candles(_history_path(market_data, symbol)))
+        row = next((x for x in rows if int(x["timestamp_ms"]) == latest_bar_open_ms), None)
+        if row is None:
+            raise PaperCycleError("Missing daily exit close for held symbol " + symbol)
+        close_prices[symbol] = float(row["close"])
+
+    funding_by_symbol = {}
+    for symbol in sorted(held_symbols):
+        positions = [
+            p for path_state in state["paths"].values()
+            for p in path_state["positions"] if p["symbol"] == symbol
+        ]
+        start_ms = min(int(p["entry_time_ms"]) for p in positions)
+        funding_by_symbol[symbol] = client.funding_history(
+            symbol, start_timestamp_ms=start_ms, end_timestamp_ms=decision_time_ms
+        )
+        _append_rows(
+            market_data / "funding" / (symbol + ".csv"),
+            funding_by_symbol[symbol],
+            "timestamp_ms",
+        )
+
+    # All source retrieval succeeds before the candidate state is mutated.
+    for name in ("equal", "inverse_vol"):
+        _close_positions(
+            name, state["paths"][name], close_prices, funding_by_symbol,
+            decision_time_ms, events_path, seen,
+        )
+        state["paths"][name]["last_unrealized_pnl"] = 0.0
+
+    risk_multiplier = None
+    inverse_reason = construction_error
+    if not construction_error:
+        prices = {x["symbol"]: float(x["close"]) for x in candidates}
+        equal_weights = {}
+        for item in longs:
+            equal_weights[item["symbol"]] = 1.0 / len(longs)
+        for item in shorts:
+            equal_weights[item["symbol"]] = -1.0 / len(shorts)
+        _open_positions(
+            "equal", state["paths"]["equal"], equal_weights, prices,
+            decision_time_ms, float(state["initial_nav"]), events_path, seen,
+        )
+        long_vol, short_vol, risk_multiplier, inverse_reason = inverse_volatility_weights(longs, shorts)
+        state["paths"]["inverse_vol"]["risk_match_multiplier"] = float(risk_multiplier or 0.0)
+        if long_vol is not None and short_vol is not None and risk_multiplier is not None:
+            inverse_weights = {
+                **{symbol: weight * risk_multiplier for symbol, weight in long_vol.items()},
+                **{symbol: -weight * risk_multiplier for symbol, weight in short_vol.items()},
+            }
+            _open_positions(
+                "inverse_vol", state["paths"]["inverse_vol"], inverse_weights, prices,
+                decision_time_ms, float(state["initial_nav"]), events_path, seen,
+            )
+        else:
+            state["paths"]["inverse_vol"]["risk_match_multiplier"] = 0.0
+            state["paths"]["inverse_vol"]["gross_exposure_multiple"] = 0.0
+    else:
+        # Keep the book flat when the cross-sectional rule itself fails. Never substitute assets.
+        inverse_reason = construction_error
+
+    breadth = {
+        "signal_ready": len(candidates),
+        "universe_size": len(instruments),
+        "not_ready": len(instruments) - len(candidates),
+        "candle_errors": errors,
+        "long_count": len(longs),
+        "short_count": len(shorts),
+        "risk_match_multiplier": risk_multiplier,
+        "inverse_vol_reason": inverse_reason,
+        "construction_error": construction_error,
+        "long_symbols": [x["symbol"] for x in longs],
+        "short_symbols": [x["symbol"] for x in shorts],
+    }
+    state["latest_breadth"] = breadth
+    state["last_processed_bar_ms"] = decision_time_ms
+    state["last_decision"] = {
+        "decision_time_ms": decision_time_ms,
+        "decision_time_utc": utc_string(decision_time_ms),
+        "signal_bar_open_ms": latest_bar_open_ms,
+        "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+        "signal_ready_count": len(candidates),
+        "long_symbols": breadth["long_symbols"],
+        "short_symbols": breadth["short_symbols"],
+        "construction_error": construction_error,
+        "risk_match_multiplier": risk_multiplier,
+        "status": "FLAT_CONSTRUCTION_FAILURE" if construction_error else "PORTFOLIO_OPENED",
+    }
+    _save_event(events_path, {
+        "event_id": "daily-decision:" + str(decision_time_ms),
+        "event_type": "DAILY_DECISION",
+        "timestamp_ms": decision_time_ms,
+        "timestamp_utc": utc_string(decision_time_ms),
+        "signal_ready_count": len(candidates),
+        "universe_count": len(instruments),
+        "long_count": len(longs),
+        "short_count": len(shorts),
+        "long_symbols": breadth["long_symbols"],
+        "short_symbols": breadth["short_symbols"],
+        "construction_error": construction_error,
+        "inverse_volatility_risk_match_multiplier": risk_multiplier,
+        "price_signal_lookback_returns": LOOKBACK_RETURNS,
+        "funding_used_as_signal": False,
+    }, seen)
+    _atomic_json(market_data / "universe" / "latest_manifest.json", {
+        "captured_at_utc": utc_string(client.server_time_ms()),
+        "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+        "decision_time_utc": utc_string(decision_time_ms),
+        "active_usdt_settled_perpetuals": len(instruments),
+        "signal_ready": len(candidates),
+        "candle_api_errors": errors,
+        "all_asset_categories_preserved": True,
+    })
+    return "DAILY_DECISION_COMPLETE" if not construction_error else "DAILY_DECISION_FLAT_CONSTRUCTION_FAILURE"
