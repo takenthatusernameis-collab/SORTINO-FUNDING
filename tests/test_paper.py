@@ -68,9 +68,35 @@ class SortinoSignalTests(unittest.TestCase):
 
     def test_signal_requires_61_consecutive_closes(self):
         rows = self.make_rows([0.001 + 0.0001 * math.sin(i / 3.0) for i in range(60)])
-        self.assertIsNotNone(build_signal(rows, "ABC_USDT"))
+        self.assertIsNotNone(build_signal(rows, "ABC_USDT", []))
         rows[20]["timestamp_ms"] += 1
-        self.assertIsNone(build_signal(rows, "ABC_USDT"))
+        self.assertIsNone(build_signal(rows, "ABC_USDT", []))
+
+    def test_funding_is_applied_to_both_side_returns_and_bucket_boundaries(self):
+        rows = self.make_rows([0.001] * 60)
+        first_period_start = rows[1]["timestamp_ms"]
+        first_period_end = first_period_start + WEEK_MS
+        signal = build_signal(rows, "ABC_USDT", [
+            {"timestamp_ms": first_period_start, "funding_rate": 0.50},
+            {"timestamp_ms": first_period_start + 1, "funding_rate": 0.002},
+            {"timestamp_ms": first_period_end, "funding_rate": 0.003},
+            {"timestamp_ms": first_period_end + 1, "funding_rate": 0.004},
+        ])
+        self.assertAlmostEqual(signal["returns"][0], 0.001)
+        self.assertAlmostEqual(signal["funding_rate_sums"][0], 0.005)
+        self.assertAlmostEqual(signal["long_returns"][0], -0.004)
+        self.assertAlmostEqual(signal["short_returns"][0], 0.004)
+        self.assertEqual(signal["funding_event_counts"][0], 2)
+        self.assertAlmostEqual(signal["funding_rate_sums"][1], 0.004)
+
+    def test_positive_funding_improves_short_and_hurts_long_selection_scores(self):
+        rows = self.make_rows([0.0] * 60)
+        first_period_start = rows[1]["timestamp_ms"]
+        signal = build_signal(rows, "ABC_USDT", [
+            {"timestamp_ms": first_period_start + 1, "funding_rate": 0.001}
+        ])
+        self.assertLess(signal["long_returns"][0], 0.0)
+        self.assertGreater(signal["short_returns"][0], 0.0)
 
     def test_selection_has_no_positive_score_gate_and_is_deterministic(self):
         candidates = [
@@ -267,20 +293,30 @@ class TradeHistoryReportTests(unittest.TestCase):
 
 
 class InverseVolatilityTests(unittest.TestCase):
-    def test_inverse_vol_weights_are_risk_matched_to_equal_path(self):
+    def test_inverse_vol_weights_are_risk_matched_to_funding_adjusted_equal_path(self):
         base = [0.001 * math.sin(i / 3.0) + 0.002 for i in range(60)]
         candidates = [
-            {"symbol": "L1", "returns": [x * 0.5 for x in base], "volatility_30w": 0.01},
-            {"symbol": "S1", "returns": [-x * 0.8 for x in base], "volatility_30w": 0.02},
+            {
+                "symbol": "L1", "long_returns": [x * 0.5 for x in base],
+                "short_returns": [-x * 0.5 for x in base],
+                "long_volatility_30w": 0.01, "short_volatility_30w": 0.01,
+            },
+            {
+                "symbol": "S1", "long_returns": [-x * 0.8 for x in base],
+                "short_returns": [x * 0.8 for x in base],
+                "long_volatility_30w": 0.02, "short_volatility_30w": 0.02,
+            },
         ]
         long_w, short_w, scale, reason = inverse_volatility_weights(candidates[:1], candidates[1:])
         self.assertIsNone(reason)
         self.assertIsNotNone(scale)
         self.assertAlmostEqual(sum(long_w.values()) + sum(short_w.values()), 2.0)
-        equal_series = [a - b for a, b in zip(candidates[0]["returns"], candidates[1]["returns"])]
+        equal_series = [
+            a + b for a, b in zip(candidates[0]["long_returns"], candidates[1]["short_returns"])
+        ]
         inv_series = [
-            long_w["L1"] * a - short_w["S1"] * b
-            for a, b in zip(candidates[0]["returns"], candidates[1]["returns"])
+            long_w["L1"] * a + short_w["S1"] * b
+            for a, b in zip(candidates[0]["long_returns"], candidates[1]["short_returns"])
         ]
         self.assertAlmostEqual(
             statistics.pstdev([x * scale for x in inv_series]),
@@ -291,8 +327,16 @@ class InverseVolatilityTests(unittest.TestCase):
 
     def test_zero_volatility_disables_only_alternative_path(self):
         candidates = [
-            {"symbol": "L1", "returns": [0.001] * 60, "volatility_30w": 0.0},
-            {"symbol": "S1", "returns": [-0.001] * 60, "volatility_30w": 0.01},
+            {
+                "symbol": "L1", "long_returns": [0.001] * 60,
+                "short_returns": [-0.001] * 60,
+                "long_volatility_30w": 0.0, "short_volatility_30w": 0.01,
+            },
+            {
+                "symbol": "S1", "long_returns": [-0.001] * 60,
+                "short_returns": [0.001] * 60,
+                "long_volatility_30w": 0.01, "short_volatility_30w": 0.01,
+            },
         ]
         long_w, short_w, scale, reason = inverse_volatility_weights(candidates[:1], candidates[1:])
         self.assertIsNone(long_w)
