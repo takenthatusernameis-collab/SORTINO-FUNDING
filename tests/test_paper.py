@@ -120,7 +120,7 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertEqual(FUNDING_COST_COVERAGE_MULTIPLE, 1.5)
         self.assertTrue(diagnostics["S000"]["long_funding_eligible"])
         self.assertTrue(diagnostics["S003"]["short_funding_eligible"])
-        self.assertEqual(diagnostics["S001"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
+        self.assertEqual(diagnostics["S003"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
 
     def test_nonzero_but_economically_small_funding_is_rejected(self):
         now = 1_800_000_000_000
