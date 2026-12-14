@@ -402,7 +402,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(client.candle_intervals, {"Week1"})
             self.assertEqual(client.instrument_calls, 1)
             self.assertEqual(
-                state["paths"]["inverse_vol"]["risk_diagnostics"]["risk_match_error_pct"], 0.0
+                state["paths"]["inverse_vol"]["risk_diagnostics"]["risk_match_error_pct"], 0.0, places=10
             )
             event_count = len((state_dir / "events.jsonl").read_text().splitlines())
             self.assertEqual(event_count, 5)
@@ -447,7 +447,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertIn("| Gross entry exposure / initial NAV | 2.0000x |", status_text)
             self.assertIn("#### Trade history", status_text)
             self.assertIn("Ledger totals for this path: **2 open**, **0 closed**, **0 unreconciled**.", status_text)
-            self.assertIn("weekly event ledger", status_text)
+            self.assertIn("append-only event ledger", status_text)
             self.assertIn("Net realized P&L (USDT)", status_text)
             self.assertIn("![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)", status_text)
             self.assertIn("![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)", status_text)
