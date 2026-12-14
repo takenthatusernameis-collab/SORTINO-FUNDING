@@ -15,10 +15,13 @@ from .mexc import DAY_MS, MEXCPublicClient
 INITIAL_NAV = 100.0
 LOOKBACK_RETURNS = 60
 MIN_CANDIDATES = 100
-WEEK_MS = 7 * DAY_MS
-WEEK_ANCHOR_MS = 4 * DAY_MS  # Monday 00:00 UTC
+DAILY_ANNUALIZATION = 365
+FUNDING_SETTLEMENT_SAFETY_MS = 15_000
 LEGACY_STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
-INTERMEDIATE_STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
+WEEKLY_INTERMEDIATE_STRATEGY_IDS = {
+    "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2",
+    "sortino60w-funding-adjusted-side-sortino-single-perpetual-risk-matched-v3",
+}
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 MARK_MAX_AGE_MS = 300_000
@@ -28,7 +31,7 @@ SNAPSHOT_FIELDS = (
     "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
 )
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
-STRATEGY_ID = "sortino60w-funding-adjusted-side-sortino-single-perpetual-risk-matched-v3"
+STRATEGY_ID = "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4"
 
 
 class PaperCycleError(RuntimeError):
@@ -39,10 +42,10 @@ def utc_string(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def sortino_score(returns: list[float], periods_per_year: int = 52) -> float:
-    """Zero-target annualized Sortino; weekly strategy returns are annualized by sqrt(52)."""
+def sortino_score(returns: list[float], periods_per_year: int = DAILY_ANNUALIZATION) -> float:
+    """Zero-target annualized Sortino for the 60-observation price-return signal."""
     if len(returns) != LOOKBACK_RETURNS or any(not math.isfinite(float(x)) for x in returns):
-        raise ValueError("Sortino requires exactly 60 finite weekly returns")
+        raise ValueError("Sortino requires exactly 60 finite daily returns")
     mean = statistics.fmean(returns)
     downside_rms = math.sqrt(statistics.fmean(min(float(x), 0.0) ** 2 for x in returns))
     if downside_rms == 0:
@@ -54,33 +57,25 @@ def sortino_score(returns: list[float], periods_per_year: int = 52) -> float:
     return value * math.sqrt(float(periods_per_year))
 
 
-def _weekly_floor_ms(timestamp_ms: int) -> int:
-    """Floor a UTC timestamp to the MEXC Monday 00:00 UTC Week1 boundary."""
-    return WEEK_ANCHOR_MS + ((timestamp_ms - WEEK_ANCHOR_MS) // WEEK_MS) * WEEK_MS
+def _daily_floor_ms(timestamp_ms: int) -> int:
+    """Floor a UTC timestamp to the MEXC Day1 00:00 UTC boundary."""
+    return (timestamp_ms // DAY_MS) * DAY_MS
 
 
-def _latest_completed_week_open_ms(server_ms: int) -> int:
-    """Return the open timestamp of the most recently completed Monday-anchored Week1 candle."""
-    return _weekly_floor_ms(server_ms) - WEEK_MS
+def _latest_completed_daily_bar_open_ms(server_ms: int) -> int:
+    """Return the open timestamp of the most recently completed UTC Day1 candle."""
+    return _daily_floor_ms(server_ms) - DAY_MS
 
 
-def _weekly_decision_due(event_name: str, last_processed_week_ms: int, decision_time_ms: int) -> bool:
-    """Only scheduled GitHub Actions polls may consume a new completed weekly boundary."""
-    return event_name == "schedule" and last_processed_week_ms < decision_time_ms
+def _daily_decision_due(event_name: str, last_processed_bar_ms: int, decision_time_ms: int) -> bool:
+    """Only scheduled GitHub Actions polls may consume a new completed daily close."""
+    return event_name == "schedule" and last_processed_bar_ms < decision_time_ms
 
 
 def build_signal(
-    candles: list[dict[str, Any]], symbol: str, funding_rows: list[dict[str, Any]],
-    bar_ms: int = WEEK_MS,
+    candles: list[dict[str, Any]], symbol: str, bar_ms: int = DAY_MS,
 ) -> dict[str, Any] | None:
-    """Build 60 weekly side-specific total returns from 61 closes and complete funding history.
-
-    MEXC candle timestamps are bar opens; each close-to-close return from row i to i+1
-    corresponds to the interval (timestamp[i+1], timestamp[i+1] + bar_ms]. A settlement
-    exactly at the interval end is included in that return; one at the start is not.
-    """
-    if funding_rows is None:
-        raise ValueError("Complete funding history must be supplied explicitly; use [] only after a complete empty response")
+    """Build price-only Sortino scores from 61 consecutive completed daily closes."""
     ordered = sorted(candles, key=lambda row: int(row["timestamp_ms"]))
     if len(ordered) < LOOKBACK_RETURNS + 1:
         return None
@@ -91,70 +86,87 @@ def build_signal(
     closes = [float(row["close"]) for row in window]
     if any(not math.isfinite(x) or x <= 0 for x in closes):
         return None
-    price_returns = [b / a - 1.0 for a, b in zip(closes, closes[1:])]
-    if any(not math.isfinite(x) for x in price_returns):
+    returns = [b / a - 1.0 for a, b in zip(closes, closes[1:])]
+    if any(not math.isfinite(x) for x in returns):
         return None
-
-    settlements: dict[int, float] = {}
-    for row in funding_rows:
-        try:
-            stamp = int(row["timestamp_ms"])
-            rate = float(row["funding_rate"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Malformed funding settlement supplied to weekly signal") from exc
-        if not math.isfinite(rate):
-            raise ValueError("Non-finite funding settlement supplied to weekly signal")
-        if stamp in settlements:
-            raise ValueError("Duplicate funding settlement timestamp supplied to weekly signal")
-        settlements[stamp] = rate
-
-    funding_rate_groups: list[list[float]] = [[] for _ in range(LOOKBACK_RETURNS)]
-    first_period_start_ms = stamps[1]
-    for stamp, rate in settlements.items():
-        offset_ms = stamp - first_period_start_ms
-        if 0 < offset_ms <= LOOKBACK_RETURNS * bar_ms:
-            bucket = (offset_ms - 1) // bar_ms
-            funding_rate_groups[bucket].append(rate)
-    funding_rate_sums = [math.fsum(group) for group in funding_rate_groups]
-    funding_event_counts = [len(group) for group in funding_rate_groups]
-    long_returns = []
-    short_returns = []
-    for price_return, funding_rate_sum in zip(price_returns, funding_rate_sums):
-        # Positive rates are paid by longs and received by shorts; negative rates reverse this.
-        long_returns.append(price_return - funding_rate_sum)
-        short_returns.append(-price_return + funding_rate_sum)
-
     return {
         "symbol": symbol,
         "timestamp_ms": stamps[-1],
         "close": closes[-1],
-        "returns": price_returns,
-        "long_returns": long_returns,
-        "short_returns": short_returns,
-        "funding_rate_sums": funding_rate_sums,
-        "funding_event_counts": funding_event_counts,
-        "funding_rate_sum_60w": math.fsum(funding_rate_sums),
-        "funding_event_count_60w": sum(funding_event_counts),
-        "price_score": sortino_score(price_returns, periods_per_year=52),
-        "inverted_price_score": sortino_score([-x for x in price_returns], periods_per_year=52),
-        "long_score": sortino_score(long_returns, periods_per_year=52),
-        "short_score": sortino_score(short_returns, periods_per_year=52),
-        "long_volatility_30w": statistics.pstdev(long_returns[-30:]),
-        "short_volatility_30w": statistics.pstdev(short_returns[-30:]),
+        "returns": returns,
+        "long_score": sortino_score(returns),
+        "short_score": sortino_score([-x for x in returns]),
+        "volatility_30d": statistics.pstdev(returns[-30:]),
     }
 
 
-def select_portfolio(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Select the strongest funding-adjusted long and short Sortino contracts."""
+def select_portfolio(
+    candidates: list[dict[str, Any]],
+    ticker_map: dict[str, dict[str, Any]],
+    execution_time_ms: int,
+    next_decision_time_ms: int,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Rank price-only Sortino within side-specific funding-eligible candidate sets.
+
+    Longs require negative current funding (shorts pay longs); shorts require
+    positive current funding (longs pay shorts). A qualifying next settlement must
+    occur after the execution safety window and before the next daily rebalance.
+    Funding rate sign is an eligibility filter, never a Sortino input or rank tie-break.
+    """
     if len(candidates) < MIN_CANDIDATES:
         raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
-    bullish = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
-    bearish = sorted(candidates, key=lambda x: (-x["short_score"], x["symbol"]))
+    long_eligible = []
+    short_eligible = []
+    diagnostics: dict[str, dict[str, Any]] = {}
+    for item in candidates:
+        symbol = item["symbol"]
+        ticker = ticker_map.get(symbol)
+        reason = "FUNDING_TICKER_MISSING"
+        rate = None
+        next_settle = None
+        ticker_age_ms = None
+        if ticker is not None:
+            ticker_age_ms = execution_time_ms - int(ticker.get("timestamp_ms", 0))
+            rate = ticker.get("funding_rate")
+            next_settle = ticker.get("next_funding_timestamp_ms")
+            if ticker_age_ms < -30_000 or ticker_age_ms > MARK_MAX_AGE_MS:
+                reason = "FUNDING_TICKER_STALE"
+            elif rate is None or not math.isfinite(float(rate)):
+                reason = "FUNDING_RATE_MISSING_OR_INVALID"
+            elif next_settle is None:
+                reason = "NEXT_FUNDING_SETTLEMENT_MISSING"
+            elif int(next_settle) <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
+                reason = "NO_SETTLEMENT_AFTER_ENTRY_SAFETY_WINDOW"
+            elif int(next_settle) > next_decision_time_ms:
+                reason = "NEXT_SETTLEMENT_AFTER_NEXT_DAILY_REBALANCE"
+            elif float(rate) < 0:
+                reason = "LONG_FUNDING_RECEIVER_ELIGIBLE"
+                long_eligible.append(item)
+            elif float(rate) > 0:
+                reason = "SHORT_FUNDING_RECEIVER_ELIGIBLE"
+                short_eligible.append(item)
+            else:
+                reason = "ZERO_FUNDING_RATE"
+        diagnostics[symbol] = {
+            "funding_filter_status": reason,
+            "funding_rate_snapshot": rate,
+            "funding_snapshot_timestamp_ms": int(ticker["timestamp_ms"]) if ticker else None,
+            "funding_snapshot_age_ms": ticker_age_ms,
+            "next_funding_timestamp_ms": int(next_settle) if next_settle is not None else None,
+            "long_funding_eligible": item in long_eligible,
+            "short_funding_eligible": item in short_eligible,
+        }
+    if not long_eligible:
+        raise PaperCycleError("No price-ready contract has negative funding and an upcoming settlement before the next daily rebalance")
+    if not short_eligible:
+        raise PaperCycleError("No price-ready contract has positive funding and an upcoming settlement before the next daily rebalance")
+    bullish = sorted(long_eligible, key=lambda x: (-x["long_score"], x["symbol"]))
+    bearish = sorted(short_eligible, key=lambda x: (x["long_score"], x["symbol"]))
     longs = [bullish[0]]
     shorts = [bearish[0]]
     if longs[0]["symbol"] == shorts[0]["symbol"]:
-        raise PaperCycleError("Top funding-adjusted long and short ranks overlap; no substitutions are permitted")
-    return longs, shorts
+        raise PaperCycleError("Funding-filtered top long and bottom short ranks overlap; no substitutions are permitted")
+    return longs, shorts, diagnostics
 
 
 def _read_candles(path: Path) -> list[dict[str, Any]]:
