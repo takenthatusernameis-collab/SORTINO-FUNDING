@@ -51,11 +51,11 @@ The strategy requires at least 1.5x that amount in projected carry:
 F_{min}=1.5C_{RT}=39\text{ bp per daily holding window}.
 ]
 
-For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through 15 seconds before the next daily decision boundary. If the first settlement is more than 15 seconds after actual entry, the count is:
+For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through five minutes after the next daily decision boundary, less the 15-second exit safety buffer. The five-minute grace reflects the first scheduled poll after the daily close. If the first settlement is more than 15 seconds after actual entry, the count is:
 [
 N_i=1+\left\lfloor\frac{T_{next}-t_{settle,i}}{cycle_i}\right\rfloor,
 ]
-where `cycle_i` is `collectCycle` converted to milliseconds and (T_{next}) is the next daily decision boundary minus the 15-second exit safety buffer.
+where `cycle_i` is `collectCycle` converted to milliseconds and (T_{next}) is the next daily decision boundary plus five minutes minus the 15-second exit safety buffer.
 
 Projected funding return is:
 [
