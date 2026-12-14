@@ -944,7 +944,7 @@ def _build_reports(
         "",
         "## Strategy",
         "",
-        "Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Select the highest-Sortino contract among those with a fresh negative funding-rate snapshot for the long leg, and the lowest-Sortino contract among those with a fresh positive funding-rate snapshot for the short leg. The next contract-specific settlement must occur after the entry safety window and before the next daily rebalance. Funding is an eligibility filter, not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.",
+        "Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Select the highest-Sortino contract among those with a strictly negative current funding rate for the long leg, and the lowest-Sortino contract among those with a strictly positive current funding rate for the short leg. The next contract-specific settlement must occur after the entry safety window and before the next daily rebalance. Funding is an eligibility filter, not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.",
         "",
         "## Portfolio paths",
         "",
@@ -1001,8 +1001,10 @@ def _build_reports(
             "- Signal-ready contracts: " + str(breadth.get("signal_ready", 0)),
             "- Long / short selections: " + str(breadth.get("long_count", 0)) + " / " + str(breadth.get("short_count", 0)),
             "- Excluded for candle readiness/errors: " + str(breadth.get("not_ready", 0)),
-            "- Weekly ranking: " + str(breadth.get("selection_method", "not available")),
-            "- Selected bullish / bearish contracts: " + str(breadth.get("long_symbols", [])) + " / " + str(breadth.get("short_symbols", [])),
+            "- Funding-eligible candidates (long / short): " + str(breadth.get("long_funding_eligible", 0)) + " / " + str(breadth.get("short_funding_eligible", 0)),
+            "- Selected long / short funding-rate snapshots: " + str(breadth.get("selected_long_funding_rate", "not available")) + " / " + str(breadth.get("selected_short_funding_rate", "not available")),
+            "- Daily funding-filtered ranking: " + str(breadth.get("selection_method", "not available")),
+            "- Selected long / short contracts: " + str(breadth.get("long_symbols", [])) + " / " + str(breadth.get("short_symbols", [])),
             "- Inverse-volatility common leverage multiplier: " + (
                 format(float(breadth["risk_match_multiplier"]), ".6f") + "x"
                 if breadth.get("risk_match_multiplier") is not None else str(breadth.get("inverse_vol_reason", "not available"))
