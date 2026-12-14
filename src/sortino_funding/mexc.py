@@ -269,12 +269,12 @@ class MEXCPublicClient:
     def candles(
         self, symbol: str, *, start_timestamp_ms: int, end_timestamp_ms: int, interval: str = "Day1"
     ) -> list[dict[str, Any]]:
-        """Fetch daily OHLCV bars in bounded segments; API kline times are Unix seconds."""
+        """Fetch daily or weekly OHLCV bars in bounded segments; API kline times are Unix seconds."""
         if not symbol or start_timestamp_ms <= 0 or end_timestamp_ms <= start_timestamp_ms:
             raise ValueError("Invalid candle request window")
-        seconds_per_bar = {"Day1": 86_400}.get(interval)
+        seconds_per_bar = {"Day1": 86_400, "Week1": 604_800}.get(interval)
         if seconds_per_bar is None:
-            raise ValueError("Only Day1 candles are supported by this paper strategy")
+            raise ValueError("Only Day1 and Week1 contract candles are supported")
         cursor = start_timestamp_ms // 1_000
         end_seconds = end_timestamp_ms // 1_000
         output: dict[int, dict[str, Any]] = {}
