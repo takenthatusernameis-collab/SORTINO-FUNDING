@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import math
 import tempfile
 import unittest
@@ -244,6 +245,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 self.instrument_calls = 0
                 self.candle_calls = 0
                 self.ticker_calls = 0
+                self.fail_second_ticker = True
 
             def server_time_ms(self):
                 return self.now
@@ -264,6 +266,8 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
 
             def tickers(self):
                 self.ticker_calls += 1
+                if self.fail_second_ticker and self.ticker_calls == 2:
+                    return {}
                 return {
                     symbol: {
                         "symbol": symbol, "timestamp_ms": self.now,
@@ -305,6 +309,13 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             coverage_file = market / "data" / "coverage" / f"coverage-{latest_bar + DAY_MS}.csv"
             self.assertTrue(coverage_file.exists())
             self.assertEqual(manifest["coverage_snapshot"], f"coverage/{coverage_file.name}")
+            self.assertEqual(
+                manifest["coverage_csv_sha256"],
+                hashlib.sha256(coverage_file.read_bytes()).hexdigest(),
+            )
+            with (state_dir / "snapshots.csv").open(newline="", encoding="utf-8") as handle:
+                self.assertEqual(list(csv.DictReader(handle)), [])
+            self.assertIn("MISSING_TICKER", (reports / "PAPER_STATUS.md").read_text())
 
             client.now += 300_000
             second = run_cycle(
