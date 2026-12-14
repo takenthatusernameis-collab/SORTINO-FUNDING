@@ -41,6 +41,37 @@ class MEXCPublicClientTests(unittest.TestCase):
         self.assertEqual([x["symbol"] for x in instruments], ["ABC_USDT"])
         self.assertEqual(instruments[0]["category"], "Equity")
 
+    def test_per_contract_funding_rate_returns_collection_cycle_and_next_settlement(self):
+        def handler(path, params):
+            self.assertEqual(path, "/api/v1/contract/funding_rate/ABC_USDT")
+            return {
+                "success": True, "code": 0,
+                "data": {
+                    "symbol": "ABC_USDT", "fundingRate": "-0.0013",
+                    "maxFundingRate": "0.0018", "minFundingRate": "-0.0018",
+                    "collectCycle": 8, "nextSettleTime": 1_800_000_100_000,
+                    "timestamp": 1_800_000_000_000,
+                },
+            }
+        client = self.make_client(handler)
+        result = client.funding_rate("ABC_USDT")
+        self.assertEqual(result["funding_rate"], -0.0013)
+        self.assertEqual(result["collect_cycle_hours"], 8)
+        self.assertEqual(result["next_funding_timestamp_ms"], 1_800_000_100_000)
+        self.assertEqual(result["timestamp_ms"], 1_800_000_000_000)
+
+    def test_missing_funding_cycle_is_rejected(self):
+        client = self.make_client(lambda path, params: {
+            "success": True, "code": 0,
+            "data": {
+                "symbol": "ABC_USDT", "fundingRate": "-0.001",
+                "nextSettleTime": 1_800_000_100_000,
+                "timestamp": 1_800_000_000_000,
+            },
+        })
+        with self.assertRaisesRegex(MEXCAPIError, "collectCycle"):
+            client.funding_rate("ABC_USDT")
+
     def test_ticker_prefers_fair_price_to_last_price(self):
         client = self.make_client(lambda path, params: {
             "success": True, "code": 0,
