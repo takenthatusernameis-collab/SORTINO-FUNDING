@@ -9,3 +9,4 @@ The first successfully completed cycle records its actual server timestamp as ac
 Retry after fixing the GitHub Actions SHA-256 checkout configuration. This commit is the one-shot activation retrigger; scope remains PAPER ONLY.
 
 Post-activation validation cycle: run the current regression suite, migrate the legacy candle folder to data/candles, correct the first-execution activation timestamp, and take a snapshot-only mark. The daily watermark must prevent a duplicate portfolio decision.
+Report enhancement refresh: publish per-portfolio exposure breakdowns and path-specific shadow trade history alongside both equity curves. Keep the existing strategy, daily-decision watermark, and five-minute schedule unchanged.
