@@ -1310,6 +1310,10 @@ def _run_weekly_decision(
     execution_time_ms = client.server_time_ms()
     if execution_time_ms <= 0:
         raise PaperCycleError("Invalid MEXC server clock at weekly execution")
+    if state.get("activation_timestamp_source") is None and state.get("last_decision") is None:
+        state["activation_time_ms"] = execution_time_ms
+        state["activation_time_utc"] = utc_string(execution_time_ms)
+        state["activation_timestamp_source"] = "first paper execution"
     execution_prices: dict[str, float] = {}
     for symbol in sorted(execution_symbols):
         ticker = execution_tickers.get(symbol)
