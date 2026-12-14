@@ -1,34 +1,33 @@
-# Sortino Funding — Forward Paper Simulation
+# Sortino Funding — Daily Price-Sortino / Funding-Filter Paper Simulation
 
-A forward-only, paper-only MEXC USDT-perpetual study of the Sortino-ranked long/short portfolio and its realized funding carry. This repository starts from the frozen historical specification and records genuinely new observations after activation.
+A forward-only, paper-only MEXC USDT-settled perpetual study. Historical price performance determines the Sortino ranking. The current funding-rate direction determines whether a contract is eligible for the long or short side. Funding is **not** folded into the Sortino calculation.
 
-## Research design
+## Deterministic strategy contract
 
-- At each completed UTC daily close, require 61 consecutive daily closes (60 completed simple returns) for each signal-ready contract.
-- Long the top 30% of the cross-section by zero-target Sortino of ordinary returns; short the top 30% by Sortino of inverted returns. There is no positive-score gate. Downside deviation is the RMS of all negative daily returns over the 60-observation window; annualization is sqrt(365). Ties break by symbol.
-- Use active cross-margin perpetuals settled in USDT. Preserve all categories; do not impose crypto-only, sector, beta, funding-rate or arbitrary liquidity exclusions. Exclude only contracts that fail the documented contract, settlement, data-continuity, or portfolio-construction requirements.
-- Equal-notional main portfolio: 1.0x NAV long and 1.0x NAV short (2.0x gross), with one signal decision per newly completed UTC daily bar. Because Actions can start late, entries/exits use fresh current MEXC marks at the actual successful run time; the signal boundary and execution delay are recorded separately.
-- Funding is an observed cash flow only, never a signal. Apply signed funding events strictly inside each holding interval; positive rates debit longs and credit shorts. Use the preregistered entry-notional proxy and label it as approximate.
-- Keep a separate inverse-volatility shadow path, scaled to match the equal-weight portfolio's trailing realized volatility using the same selections and decision timestamps.
+- Universe: active MEXC cross-margin USDT-quoted and USDT-settled perpetuals, retaining every instrument category. No crypto-only, sector, beta or arbitrary category exclusion.
+- Price signal: 61 consecutive completed MEXC `Day1` closes produce 60 simple daily close-to-close returns. Calculate zero-target Sortino from these price returns only, using downside RMS over all 60 observations and annualization by `sqrt(365)`.
+- Long eligibility: the current MEXC ticker funding rate must be strictly negative, meaning shorts pay longs under MEXC's funding convention. The contract's next settlement must be more than 15 seconds after the actual entry timestamp and no later than the next daily decision boundary.
+- Short eligibility: the current ticker funding rate must be strictly positive, meaning longs pay shorts. The same next-settlement timing rule applies.
+- Ranking: among long-eligible contracts, select the single highest ordinary price-return Sortino. Among short-eligible contracts, select the single lowest ordinary price-return Sortino. Ties break alphabetically by symbol. Funding magnitude does not rank or weight candidates; its sign is an eligibility filter only. A candidate with zero, missing, stale or invalid funding data is not eligible.
+- Breadth and failure behavior: require at least 100 price-signal-ready contracts across the universe and at least one funding-eligible contract on each side. Incomplete candle acquisition blocks the cross-section. If one funding side has no eligible contract, the decision is not consumed and the next scheduled five-minute poll retries without changing the existing book.
+- Portfolio: exactly one long and one short perpetual. Equal-exposure path uses 1.0x NAV long plus 1.0x NAV short (2.0x gross). Alternative path uses the same contracts, inverse 30-day price volatility, 2.0x initial gross normalization, and a common multiplier to match the equal path's trailing 60-day price-return volatility.
+- Cadence: one portfolio decision for each newly completed UTC daily candle, executed by the first scheduled five-minute GitHub Actions poll that successfully completes the data and funding checks. Push and manual validation events are snapshot-only; only `schedule` may rebalance.
+- Current funding rate is dynamic and can change before settlement. It is an eligibility snapshot, not a guaranteed future rate. Funding sign is a proxy for which side is paying, not a direct measurement of short interest or open interest.
 
-## Simulation and safety boundary
+## Execution and accounting
 
-- Public MEXC market-data endpoints only. No API keys, private endpoints, wallet access, real orders, transfers, testnet, or leverage changes.
-- $100 USDT initial paper NAV. The wide cross-section cannot necessarily be traded at this capital after venue minimums; the simulator deliberately uses fractional theoretical exposure. It is not an exchange-lot executable simulation.
-- 8 bp fee plus 5 bp slippage per traded notional side is the primary cost assumption. Report sensitivity to 0, 2.5, 5 and 10 bp slippage. These are assumptions, not observed fills.
-- Five-minute GitHub Actions polling is best-effort monitoring, not a five-minute SLA. Each newly completed UTC daily candle can trigger only one portfolio decision. A missed polling window is not backdated: the next successful run executes at its actual fresh mark and logs the delay.
-- Missing/stale execution marks, any current-universe candle API error, fewer than 100 signal-ready contracts, or incomplete funding pagination blocks a rebalance. A long/short overlap closes the old book and leaves both paths flat for that day. Never forward-fill, silently replace selected names, or treat failed funding retrieval as zero.
-- Paper observations are forward-only from activation. Historical files may warm up the 60-return signal window but may not be used to seed simulated returns or backdated trades.
+- The paper engine uses public MEXC endpoints only. No private API keys, wallet access, real orders, transfers, testnet or leverage changes.
+- New entries and exits use fresh current MEXC fair/mark prices at the actual successful run time. Signal boundary, execution timestamp and delay are recorded separately; no backdating.
+- Funding P&L is calculated only from observed MEXC settlement records strictly inside each actual holding interval. Positive rates debit longs and credit shorts; negative rates reverse the cash flow. The simulation uses the disclosed entry-notional proxy because it does not reconstruct each settlement-time position value.
+- Trading costs affect portfolio NAV, not Sortino selection. The primary paper assumption is an 8 bp fee plus 5 bp slippage per traded side, charged on entry and exit notional. Report sensitivities at 0, 2.5, 5 and 10 bp slippage, always adding the 8 bp fee.
+- Initial paper NAV is 100 USDT per path. Fractional theoretical positions are used; quantity steps, minimum notionals, order-book depth, actual fills, margin and liquidation capacity are not validated.
 
 ## Persistence and outputs
 
-- `market-data` branch: daily universe snapshots, per-contract rolling daily candles under `data/candles/`, per-symbol readiness/score coverage, date-stamped coverage CSVs per signal bar (plus a latest pointer), selected-signal CSVs, funding history and SHA-256 manifests.
-- `paper-state` branch: account state, portfolio-level five-minute marks, append-only trade/funding/decision event journal.
+- `market-data` branch: full universe snapshots, rolling per-contract daily candles under `data/candles/`, per-symbol funding eligibility and Sortino coverage, daily score/rank CSVs, held-position funding settlement history, and SHA-256 manifests.
+- `paper-state` branch: account state, five-minute snapshots, append-only trade/funding/decision event journal.
 - `main` branch: `PAPER_STATUS.md`, `PAPER_TRADE_JOURNAL.md`, equal-exposure and risk-matched inverse-volatility equity curves.
-- GitHub Actions concurrency serializes writes; daily watermarks and event identifiers make retries idempotent.
+- GitHub Actions concurrency serializes writes. Daily watermarks and event identifiers make retries idempotent.
+- The earlier daily multi-contract book is retained until the first scheduled daily rebalance under this strategy. Historical state and events are preserved; the new strategy does not rewrite or backdate old trades.
 
-## Initial status
-
-The workflow is enabled on the repository's default branch. A one-shot push marker activates the initial forward paper cycle; subsequent monitoring uses the existing five-minute best-effort schedule. The forward clock starts at the first successful paper execution, never at the historical signal boundary. No historical trades or P&L are backdated.
-
-See [docs/PLAN.md](docs/PLAN.md) for the full execution plan and [docs/STRATEGY.md](docs/STRATEGY.md) for the frozen strategy/accounting contract.
+See [docs/PLAN.md](docs/PLAN.md) for the refined execution plan and [docs/STRATEGY.md](docs/STRATEGY.md) for the precise signal, funding and accounting contract.
