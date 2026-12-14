@@ -11,6 +11,7 @@ from sortino_funding.paper import (
     DAY_MS,
     _close_positions,
     _ensure_snapshot_file,
+    _history_path,
     _load_seen_events,
     _mark_paths,
     _save_event,
@@ -74,6 +75,17 @@ class SortinoSignalTests(unittest.TestCase):
 
 
 class FundingAndStateTests(unittest.TestCase):
+    def test_history_path_uses_canonical_folder_and_migrates_legacy_location(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data_root = Path(temporary) / "data"
+            legacy = data_root / "data" / "candles" / "ABC_USDT.csv"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("timestamp_ms,close\\n1,2\\n", encoding="utf-8")
+            canonical = _history_path(data_root, "ABC_USDT")
+            self.assertEqual(canonical, data_root / "candles" / "ABC_USDT.csv")
+            self.assertTrue(canonical.exists())
+            self.assertFalse(legacy.exists())
+
     def test_snapshot_journal_header_exists_before_first_valid_mark(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "snapshots.csv"
@@ -297,11 +309,14 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             first_position = state["paths"]["equal"]["positions"][0]
             self.assertAlmostEqual(first_position["entry_price"], series[first_position["symbol"]][-1]["close"] * 1.01)
             self.assertEqual(state["last_decision"]["execution_time_ms"], now)
+            self.assertEqual(state["activation_time_ms"], now)
             self.assertGreater(state["last_decision"]["execution_time_ms"], state["last_decision"]["decision_time_ms"])
             self.assertEqual(state["latest_breadth"]["long_symbols"], [f"S{i:03d}_USDT" for i in range(30)])
             self.assertEqual(state["latest_breadth"]["short_symbols"], [f"S{i:03d}_USDT" for i in range(70, 100)])
             event_count = len((state_dir / "events.jsonl").read_text().splitlines())
             self.assertEqual(event_count, 121)
+            self.assertTrue((market / "data" / "candles" / "S000_USDT.csv").exists())
+            self.assertFalse((market / "data" / "data" / "candles" / "S000_USDT.csv").exists())
             self.assertTrue((market / "data" / "signals" / f"signal-{latest_bar + DAY_MS}.csv").exists())
             manifest = json.loads((market / "data" / "universe" / "latest_manifest.json").read_text())
             self.assertEqual(manifest["execution_time_utc"], state["last_decision"]["execution_time_utc"])
@@ -334,6 +349,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
             self.assertIn("Signal-ready contracts", (reports / "PAPER_STATUS.md").read_text())
+            self.assertIn("Signal-to-execution delay", (reports / "PAPER_STATUS.md").read_text())
             self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
             self.assertIn("Drawdown", (reports / "inverse_volatility_equity_curve.svg").read_text())
 
