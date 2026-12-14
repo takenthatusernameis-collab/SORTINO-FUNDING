@@ -24,7 +24,7 @@ Create an independent forward-only MEXC paper simulation in SORTINO-FUNDING to t
 | Daily schedule | */5 * * * * poll; server-clock daily watermark | One daily decision, intraday marks only, retries after incomplete data |
 | Main book | Equal-notional 1x long + 1x short | Exact historical portfolio |
 | Alternative | Inverse 30-day volatility, risk-matched on the trailing 60-day basket | Same selections; isolates sizing rather than changing signal |
-| P&L start | First successfully committed forward decision | No look-ahead/backdated paper P&L from historical sample |
+| P&L start | First successfully committed forward execution; initial activation uses one exact-path push marker, later cycles use the five-minute schedule | No look-ahead/backdated paper P&L from historical sample |
 | Funding | Query actual settlement history for held names at close; strict open interval | No forecast and no assumed fixed settlement interval |
 | Funding notional | Entry-notional proxy | Matches frozen historical accounting, while documenting the absence of exact settlement-time marks |
 | Execution | Fractional theoretical fills and explicit fee/slippage assumptions | Prevents a 100 USDT paper portfolio from pretending to satisfy every contract's lot minimum |
@@ -41,8 +41,8 @@ Create an independent forward-only MEXC paper simulation in SORTINO-FUNDING to t
 5. Implement resumable per-symbol 61-bar history and coverage diagnostics. Never forward-fill.
 6. Implement daily signal ranking, overlap and breadth rules, equal-notional path, funding cash-flow ledger, estimated costs and risk-matched inverse-volatility shadow path.
 7. Add five-minute marking, daily watermark, persistent state, append-only events, run reports, separate equity charts and trade journal.
-8. Add automated tests and a serialized GitHub Actions workflow. Persist market data and paper state separately, and publish status only after a successful cycle.
-9. Verify commit contents, branch topology, workflow syntax and tests where execution is available. The first actual scheduled run—not the code commit—starts forward evidence collection.
+8. Add automated tests and a serialized GitHub Actions workflow. Persist market data and paper state separately, and publish status only after a successful cycle. Activate once through a push restricted to `activation/ACTIVATE_FORWARD_PAPER`; subsequent cycles use the unchanged five-minute schedule.
+9. Verify commit contents, branch topology, workflow syntax and tests where execution is available. The first successful actual paper execution—not the code commit or historical signal boundary—starts forward evidence collection.
 
 ## Guardrails and explicit non-goals
 
