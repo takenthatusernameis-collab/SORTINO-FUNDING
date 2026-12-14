@@ -932,19 +932,19 @@ def _build_reports(
         "**Last daily signal boundary:** " + str((state.get("last_decision") or {}).get("decision_time_utc") or "not yet processed"),
         "**Last completed daily candle open:** " + str((state.get("last_decision") or {}).get("signal_bar_open_utc") or "not yet processed"),
         "**Last paper execution:** " + str((state.get("last_decision") or {}).get("execution_time_utc") or "not yet executed"),
-        "**Weekly signal-to-execution delay:** " + (
+        "**Daily signal-to-execution delay:** " + (
             format(float((state.get("last_decision") or {}).get("execution_delay_ms")) / 3_600_000, ".2f") + " hours"
             if (state.get("last_decision") or {}).get("execution_delay_ms") is not None else "not available"
         ),
         "**Last processed daily close:** " + (
-            utc_string(int(state["last_processed_week_ms"])) if state.get("last_processed_week_ms") else "not yet processed"
+            utc_string(int(state["last_processed_bar_ms"])) if state.get("last_processed_bar_ms") else "not yet processed"
         ),
-        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Week1 close",
+        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Day1 close",
         "**Marking:** " + mark_status,
         "",
         "## Strategy",
         "",
-        "Use 60 weekly price-return observations and the complete observed funding settlements mapped to those same weeks. Long total return = price return minus funding; short total return = negative price return plus funding. Calculate separate zero-target annualized Sortino scores for each side, then select the highest-scoring long and highest-scoring short; exactly one USDT perpetual per side. Funding is part of selection and is also accounted for as realized cash flow on held positions. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. The inverse-volatility pair uses side-specific funding-adjusted 30-day volatility and is scaled to match the equal path's trailing 60-day total-return volatility.",
+        "Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Select the highest-Sortino contract among those with a fresh negative funding-rate snapshot for the long leg, and the lowest-Sortino contract among those with a fresh positive funding-rate snapshot for the short leg. The next contract-specific settlement must occur after the entry safety window and before the next daily rebalance. Funding is an eligibility filter, not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.",
         "",
         "## Portfolio paths",
         "",
@@ -1012,16 +1012,16 @@ def _build_reports(
     if risk_details:
         lines += [
             "- Equal-path 60-day portfolio return stdev target: " + (
-                format(float(risk_details["target_equal_60w_return_stdev"]), ".8f")
-                if risk_details.get("target_equal_60w_return_stdev") is not None else "not available"
+                format(float(risk_details["target_equal_60d_return_stdev"]), ".8f")
+                if risk_details.get("target_equal_60d_return_stdev") is not None else "not available"
             ),
             "- Inverse-volatility 60-day stdev before common leverage: " + (
-                format(float(risk_details["unscaled_inverse_vol_60w_return_stdev"]), ".8f")
-                if risk_details.get("unscaled_inverse_vol_60w_return_stdev") is not None else "not available"
+                format(float(risk_details["unscaled_inverse_vol_60d_return_stdev"]), ".8f")
+                if risk_details.get("unscaled_inverse_vol_60d_return_stdev") is not None else "not available"
             ),
             "- Inverse-volatility 60-day stdev after common leverage: " + (
-                format(float(risk_details["scaled_inverse_vol_60w_return_stdev"]), ".8f")
-                if risk_details.get("scaled_inverse_vol_60w_return_stdev") is not None else "not available"
+                format(float(risk_details["scaled_inverse_vol_60d_return_stdev"]), ".8f")
+                if risk_details.get("scaled_inverse_vol_60d_return_stdev") is not None else "not available"
             ),
             "- Absolute risk-match error: " + (
                 format(float(risk_details["risk_match_error_pct"]), ".6f") + "%"
