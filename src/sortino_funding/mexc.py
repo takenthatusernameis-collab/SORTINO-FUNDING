@@ -254,7 +254,10 @@ class MEXCPublicClient:
                     "last_price": _positive_number(last if last not in (None, "", "0", 0) else mark, symbol + ".last_price"),
                     "bid_price": float(row.get("bid1") or 0),
                     "ask_price": float(row.get("ask1") or 0),
-                    "funding_rate": float(row.get("fundingRate") or 0),
+                    "funding_rate": (
+                        None if row.get("fundingRate") in (None, "")
+                        else float(row.get("fundingRate"))
+                    ),
                     "next_funding_timestamp_ms": (
                         None if row.get("nextSettleTime") in (None, "", 0, "0")
                         else _integer(row.get("nextSettleTime"), symbol + ".nextSettleTime", 1)
