@@ -16,3 +16,5 @@ Funding-filter daily strategy v4 validation: run regression tests and one snapsh
 Retry validation after JSON-safe Sortino serialization fix. This push event is snapshot-only and must not consume any daily signal watermark or alter the open paper holdings.
 
 Retry regression validation after applying JSON-safe Sortino serialization to both the decision event and latest universe manifest. Push remains snapshot-only; no portfolio rebalance is permitted.
+
+Retry regression validation after anchoring first-execution activation metadata to the actual daily execution clock. Push remains snapshot-only; no portfolio rebalance is permitted.
