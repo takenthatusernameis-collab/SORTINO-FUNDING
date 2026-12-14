@@ -14,3 +14,5 @@ Report enhancement refresh: publish per-portfolio exposure breakdowns and path-s
 Funding-filter daily strategy v4 validation: run regression tests and one snapshot-only status refresh. Push events are not permitted to rebalance; only the scheduled daily-close event may consume the daily watermark. Preserve the existing open paper book and append-only event history until that scheduled decision.
 
 Retry validation after JSON-safe Sortino serialization fix. This push event is snapshot-only and must not consume any daily signal watermark or alter the open paper holdings.
+
+Retry regression validation after applying JSON-safe Sortino serialization to both the decision event and latest universe manifest. Push remains snapshot-only; no portfolio rebalance is permitted.
