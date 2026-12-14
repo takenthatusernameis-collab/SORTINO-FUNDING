@@ -1189,8 +1189,38 @@ def _run_weekly_decision(
         for position in path_state["positions"]
     }
     candidates = []
+    candidate_candles: dict[str, list[dict[str, Any]]] = {}
     coverage_rows = []
+    coverage_by_symbol: dict[str, dict[str, Any]] = {}
     errors = 0
+    funding_errors = 0
+    coverage_dir = market_data / "coverage"
+    coverage_dir.mkdir(parents=True, exist_ok=True)
+    latest_coverage_path = coverage_dir / "latest.csv"
+    coverage_snapshot_path = coverage_dir / ("weekly-coverage-" + str(decision_time_ms) + ".csv")
+    coverage_fields = [
+        "symbol", "status", "candle_rows_retained", "latest_weekly_candle_open_ms",
+        "candle_sha256", "weekly_price_sortino", "inverted_weekly_price_sortino",
+        "long_funding_adjusted_sortino", "short_funding_adjusted_sortino",
+        "long_funding_return_contribution_60w", "short_funding_return_contribution_60w",
+        "funding_rate_sum_60w", "funding_event_count_60w",
+        "long_volatility_30w", "short_volatility_30w",
+        "bullish_rank", "bearish_rank", "selected_side",
+    ]
+
+    def write_coverage_snapshot() -> str:
+        with latest_coverage_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=coverage_fields)
+            writer.writeheader()
+            writer.writerows(coverage_rows)
+        coverage_bytes = latest_coverage_path.read_bytes()
+        coverage_snapshot_path.write_bytes(coverage_bytes)
+        return hashlib.sha256(coverage_bytes).hexdigest()
+
+    universe_sha256 = hashlib.sha256(
+        (universe_dir / ("snapshot-" + str(decision_time_ms) + ".json")).read_bytes()
+    ).hexdigest()
+
     for instrument in instruments:
         symbol = instrument["symbol"]
         try:
@@ -1199,7 +1229,9 @@ def _run_weekly_decision(
                 instrument.get("create_time_ms") or instrument.get("opening_time_ms"),
                 interval="Week1", bar_ms=WEEK_MS, anchor_ms=WEEK_ANCHOR_MS,
             )
-            signal = build_signal(rows, symbol, bar_ms=WEEK_MS)
+            # This first pass validates price history only. No ranking occurs until
+            # complete historical funding has also been retrieved for every ready name.
+            signal = build_signal(rows, symbol, [], bar_ms=WEEK_MS)
             if signal is not None and int(signal["timestamp_ms"]) != latest_bar_open_ms:
                 signal = None
                 reason = "LATEST_COMPLETED_WEEKLY_CANDLE_MISSING"
@@ -1207,54 +1239,61 @@ def _run_weekly_decision(
                 reason = "READY" if signal else "INSUFFICIENT_OR_NONCONSECUTIVE_61_WEEKLY_CLOSES"
             if signal:
                 candidates.append(signal)
+                candidate_candles[symbol] = rows
             if error:
                 reason = "CANDLE_API_ERROR: " + error
                 errors += 1
             candle_path = _history_path(market_data, symbol, "Week1")
             candle_hash = hashlib.sha256(candle_path.read_bytes()).hexdigest()
-            coverage_rows.append({
+            row = {
                 "symbol": symbol,
                 "status": reason,
                 "candle_rows_retained": len(rows),
                 "latest_weekly_candle_open_ms": max((int(x["timestamp_ms"]) for x in rows), default=0),
                 "candle_sha256": candle_hash,
-                "weekly_sortino": signal["long_score"] if signal else "",
-                "inverted_return_sortino": signal["short_score"] if signal else "",
-                "volatility_30w": signal["volatility_30w"] if signal else "",
-            })
+                "weekly_price_sortino": signal["price_score"] if signal else "",
+                "inverted_weekly_price_sortino": signal["inverted_price_score"] if signal else "",
+                "long_funding_adjusted_sortino": "",
+                "short_funding_adjusted_sortino": "",
+                "long_funding_return_contribution_60w": "",
+                "short_funding_return_contribution_60w": "",
+                "funding_rate_sum_60w": "",
+                "funding_event_count_60w": "",
+                "long_volatility_30w": "",
+                "short_volatility_30w": "",
+                "bullish_rank": "",
+                "bearish_rank": "",
+                "selected_side": "",
+            }
+            coverage_rows.append(row)
+            coverage_by_symbol[symbol] = row
         except Exception as exc:
             errors += 1
-            coverage_rows.append({
+            row = {
                 "symbol": symbol,
                 "status": "CANDLE_ERROR: " + type(exc).__name__ + ": " + str(exc)[:160],
                 "candle_rows_retained": 0,
                 "latest_weekly_candle_open_ms": 0,
                 "candle_sha256": "",
-                "weekly_sortino": "",
-                "inverted_return_sortino": "",
-                "volatility_30w": "",
-            })
-
-    coverage_dir = market_data / "coverage"
-    coverage_dir.mkdir(parents=True, exist_ok=True)
-    latest_coverage_path = coverage_dir / "latest.csv"
-    coverage_fields = [
-        "symbol", "status", "candle_rows_retained", "latest_weekly_candle_open_ms",
-        "candle_sha256", "weekly_sortino", "inverted_return_sortino", "volatility_30w",
-    ]
-    with latest_coverage_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=coverage_fields)
-        writer.writeheader()
-        writer.writerows(coverage_rows)
-    coverage_snapshot_path = coverage_dir / ("weekly-coverage-" + str(decision_time_ms) + ".csv")
-    coverage_bytes = latest_coverage_path.read_bytes()
-    coverage_snapshot_path.write_bytes(coverage_bytes)
-    coverage_sha256 = hashlib.sha256(coverage_bytes).hexdigest()
-    universe_sha256 = hashlib.sha256(
-        (universe_dir / ("snapshot-" + str(decision_time_ms) + ".json")).read_bytes()
-    ).hexdigest()
+                "weekly_price_sortino": "",
+                "inverted_weekly_price_sortino": "",
+                "long_funding_adjusted_sortino": "",
+                "short_funding_adjusted_sortino": "",
+                "long_funding_return_contribution_60w": "",
+                "short_funding_return_contribution_60w": "",
+                "funding_rate_sum_60w": "",
+                "funding_event_count_60w": "",
+                "long_volatility_30w": "",
+                "short_volatility_30w": "",
+                "bullish_rank": "",
+                "bearish_rank": "",
+                "selected_side": "",
+            }
+            coverage_rows.append(row)
+            coverage_by_symbol[symbol] = row
 
     if errors:
+        coverage_sha256 = write_coverage_snapshot()
         _atomic_json(universe_dir / "latest_manifest.json", {
             "captured_at_utc": utc_string(client.server_time_ms()),
             "signal_interval": "Week1",
@@ -1262,8 +1301,9 @@ def _run_weekly_decision(
             "signal_boundary_utc": utc_string(decision_time_ms),
             "data_status": "WEEKLY_CANDLE_API_INCOMPLETE",
             "active_usdt_settled_perpetuals": len(instruments),
-            "signal_ready": len(candidates),
+            "signal_ready_before_funding": len(candidates),
             "candle_api_errors": errors,
+            "funding_used_for_selection": True,
             "all_asset_categories_preserved": True,
             "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
@@ -1275,6 +1315,7 @@ def _run_weekly_decision(
             " instrument request(s) failed; partial cross-section is not ranked"
         )
     if len(candidates) < MIN_CANDIDATES:
+        coverage_sha256 = write_coverage_snapshot()
         _atomic_json(universe_dir / "latest_manifest.json", {
             "captured_at_utc": utc_string(client.server_time_ms()),
             "signal_interval": "Week1",
@@ -1282,8 +1323,9 @@ def _run_weekly_decision(
             "signal_boundary_utc": utc_string(decision_time_ms),
             "data_status": "WEEKLY_SIGNAL_BREADTH_INSUFFICIENT",
             "active_usdt_settled_perpetuals": len(instruments),
-            "signal_ready": len(candidates),
+            "signal_ready_before_funding": len(candidates),
             "candle_api_errors": 0,
+            "funding_used_for_selection": True,
             "all_asset_categories_preserved": True,
             "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
@@ -1296,6 +1338,68 @@ def _run_weekly_decision(
             "); the weekly watermark remains unconsumed for the next scheduled retry"
         )
 
+    # Align funding settlements to the 60 close-to-close return periods. With MEXC
+    # weekly candle opens t[0]..t[60], those periods start at t[1]..t[60] and
+    # end one week later, with the final end equal to the completed-week boundary.
+    funding_start_ms = latest_bar_open_ms - (LOOKBACK_RETURNS - 1) * WEEK_MS
+    ranking_funding_by_symbol: dict[str, list[dict[str, Any]]] = {}
+    for candidate in candidates:
+        symbol = candidate["symbol"]
+        try:
+            funding_rows = client.funding_history(
+                symbol, start_timestamp_ms=funding_start_ms, end_timestamp_ms=decision_time_ms,
+            )
+            ranking_funding_by_symbol[symbol] = funding_rows
+            _append_rows(
+                market_data / "funding" / (symbol + ".csv"),
+                funding_rows,
+                "timestamp_ms",
+            )
+            enriched = build_signal(candidate_candles[symbol], symbol, funding_rows, bar_ms=WEEK_MS)
+            candidate.update(enriched)
+            row = coverage_by_symbol[symbol]
+            row.update({
+                "weekly_price_sortino": enriched["price_score"],
+                "inverted_weekly_price_sortino": enriched["inverted_price_score"],
+                "long_funding_adjusted_sortino": enriched["long_score"],
+                "short_funding_adjusted_sortino": enriched["short_score"],
+                "long_funding_return_contribution_60w": -enriched["funding_rate_sum_60w"],
+                "short_funding_return_contribution_60w": enriched["funding_rate_sum_60w"],
+                "funding_rate_sum_60w": enriched["funding_rate_sum_60w"],
+                "funding_event_count_60w": enriched["funding_event_count_60w"],
+                "long_volatility_30w": enriched["long_volatility_30w"],
+                "short_volatility_30w": enriched["short_volatility_30w"],
+            })
+        except Exception as exc:
+            funding_errors += 1
+            coverage_by_symbol[symbol]["status"] = (
+                "FUNDING_API_ERROR: " + type(exc).__name__ + ": " + str(exc)[:160]
+            )
+
+    if funding_errors:
+        coverage_sha256 = write_coverage_snapshot()
+        _atomic_json(universe_dir / "latest_manifest.json", {
+            "captured_at_utc": utc_string(client.server_time_ms()),
+            "signal_interval": "Week1",
+            "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+            "signal_boundary_utc": utc_string(decision_time_ms),
+            "data_status": "WEEKLY_FUNDING_API_INCOMPLETE",
+            "active_usdt_settled_perpetuals": len(instruments),
+            "signal_ready_before_funding": len(candidates),
+            "funding_ready": len(ranking_funding_by_symbol),
+            "funding_api_errors": funding_errors,
+            "funding_used_for_selection": True,
+            "all_asset_categories_preserved": True,
+            "universe_snapshot_sha256": universe_sha256,
+            "coverage_csv_sha256": coverage_sha256,
+            "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+        })
+        raise PaperCycleError(
+            "Incomplete 60-week funding acquisition for " + str(funding_errors) +
+            " signal-ready contract(s); no partial funding-adjusted ranking is permitted"
+        )
+
+    coverage_sha256 = write_coverage_snapshot()
     construction_error = None
     try:
         longs, shorts = select_portfolio(candidates)
@@ -1306,16 +1410,34 @@ def _run_weekly_decision(
     signal_dir = market_data / "signals"
     signal_dir.mkdir(parents=True, exist_ok=True)
     bullish_ranked = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
-    bearish_ranked = sorted(candidates, key=lambda x: (x["long_score"], x["symbol"]))
+    bearish_ranked = sorted(candidates, key=lambda x: (-x["short_score"], x["symbol"]))
     bullish_ranks = {item["symbol"]: rank for rank, item in enumerate(bullish_ranked, start=1)}
     bearish_ranks = {item["symbol"]: rank for rank, item in enumerate(bearish_ranked, start=1)}
     long_selected = {item["symbol"] for item in longs}
     short_selected = {item["symbol"] for item in shorts}
+    for item in candidates:
+        coverage_by_symbol[item["symbol"]].update({
+            "bullish_rank": bullish_ranks[item["symbol"]],
+            "bearish_rank": bearish_ranks[item["symbol"]],
+            "selected_side": (
+                "long+short_overlap"
+                if item["symbol"] in long_selected and item["symbol"] in short_selected
+                else "long" if item["symbol"] in long_selected
+                else "short" if item["symbol"] in short_selected
+                else ""
+            ),
+        })
+    coverage_sha256 = write_coverage_snapshot()
     signal_path = signal_dir / ("weekly-signal-" + str(decision_time_ms) + ".csv")
     with signal_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=[
-            "symbol", "weekly_bar_open_ms", "weekly_sortino", "bullish_rank",
-            "inverted_return_sortino_diagnostic", "bearish_rank", "volatility_30w", "selected_side",
+            "symbol", "weekly_bar_open_ms", "weekly_price_sortino_diagnostic",
+            "inverted_weekly_price_sortino_diagnostic",
+            "long_funding_adjusted_sortino", "bullish_rank",
+            "short_funding_adjusted_sortino", "bearish_rank",
+            "funding_rate_sum_60w", "funding_event_count_60w",
+            "long_funding_return_contribution_60w", "short_funding_return_contribution_60w",
+            "long_volatility_30w", "short_volatility_30w", "selected_side",
         ])
         writer.writeheader()
         for item in sorted(candidates, key=lambda x: x["symbol"]):
@@ -1329,11 +1451,18 @@ def _run_weekly_decision(
             writer.writerow({
                 "symbol": item["symbol"],
                 "weekly_bar_open_ms": item["timestamp_ms"],
-                "weekly_sortino": item["long_score"],
+                "weekly_price_sortino_diagnostic": item["price_score"],
+                "inverted_weekly_price_sortino_diagnostic": item["inverted_price_score"],
+                "long_funding_adjusted_sortino": item["long_score"],
                 "bullish_rank": bullish_ranks[item["symbol"]],
-                "inverted_return_sortino_diagnostic": item["short_score"],
+                "short_funding_adjusted_sortino": item["short_score"],
                 "bearish_rank": bearish_ranks[item["symbol"]],
-                "volatility_30w": item["volatility_30w"],
+                "funding_rate_sum_60w": item["funding_rate_sum_60w"],
+                "funding_event_count_60w": item["funding_event_count_60w"],
+                "long_funding_return_contribution_60w": -item["funding_rate_sum_60w"],
+                "short_funding_return_contribution_60w": item["funding_rate_sum_60w"],
+                "long_volatility_30w": item["long_volatility_30w"],
+                "short_volatility_30w": item["short_volatility_30w"],
                 "selected_side": side,
             })
 
@@ -1351,7 +1480,7 @@ def _run_weekly_decision(
         "signal_ready": len(candidates),
         "candle_api_errors": errors,
         "all_asset_categories_preserved": True,
-        "selection_method": "long highest ordinary-return weekly Sortino; short lowest ordinary-return weekly Sortino",
+        "selection_method": "highest funding-adjusted long-side weekly Sortino long; highest funding-adjusted short-side weekly Sortino short",
         "selected_longs": [x["symbol"] for x in longs],
         "selected_shorts": [x["symbol"] for x in shorts],
         "construction_error": construction_error,
@@ -1488,7 +1617,7 @@ def _run_weekly_decision(
         "construction_error": construction_error,
         "long_symbols": [x["symbol"] for x in longs],
         "short_symbols": [x["symbol"] for x in shorts],
-        "selection_method": "highest ordinary-return weekly Sortino long; lowest ordinary-return weekly Sortino short",
+        "selection_method": "highest funding-adjusted long-side weekly Sortino long; highest funding-adjusted short-side weekly Sortino short",
         "signal_interval": "Week1",
     }
     state["latest_breadth"] = breadth
@@ -1525,12 +1654,17 @@ def _run_weekly_decision(
         "long_symbols": breadth["long_symbols"],
         "short_symbols": breadth["short_symbols"],
         "selection_method": breadth["selection_method"],
+        "funding_used_for_selection": True,
+        "funding_signal_lookback_weeks": LOOKBACK_RETURNS,
+        "funding_api_errors": 0,
         "construction_error": construction_error,
         "inverse_volatility_risk_match_multiplier": risk_multiplier,
         "equal_60w_return_stdev": equal_risk,
         "inverse_vol_unscaled_60w_return_stdev": inverse_unscaled_risk,
         "inverse_vol_scaled_60w_return_stdev": inverse_scaled_risk,
-        "funding_used_as_signal": False,
+        "funding_used_as_signal": True,
+        "funding_signal_definition": "weekly price return minus funding for long; inverse price return plus funding for short",
+        "funding_signal_lookback_weeks": LOOKBACK_RETURNS,
         "trigger_event": "schedule",
     }, seen)
     _atomic_json(universe_dir / "latest_manifest.json", {
@@ -1544,6 +1678,9 @@ def _run_weekly_decision(
         "selected_longs": [x["symbol"] for x in longs],
         "selected_shorts": [x["symbol"] for x in shorts],
         "selection_method": breadth["selection_method"],
+        "funding_used_for_selection": True,
+        "funding_signal_lookback_weeks": LOOKBACK_RETURNS,
+        "funding_api_errors": 0,
         "construction_error": construction_error,
         "active_usdt_settled_perpetuals": len(instruments),
         "signal_ready": len(candidates),
