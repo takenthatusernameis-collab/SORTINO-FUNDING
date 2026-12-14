@@ -144,6 +144,28 @@ class SortinoSignalTests(unittest.TestCase):
             "INSUFFICIENT_PROJECTED_FUNDING_VS_ROUND_TRIP_COST",
         )
 
+    def test_eight_hour_cycle_counts_boundary_settlement_with_schedule_grace(self):
+        from sortino_funding.paper import FUNDING_REBALANCE_GRACE_MS
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": -float(i), "short_score": float(i)}
+            for i in range(100)
+        ]
+        def lookup(symbol):
+            index = int(symbol[1:])
+            rate = -0.0013 if index == 0 else 0.0013 if index == 99 else 0.0001
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": now + 8 * 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertEqual(longs[0]["symbol"], "S000")
+        self.assertEqual(shorts[0]["symbol"], "S099")
+        self.assertEqual(diagnostics["S000"]["expected_settlement_count"], 3)
+        self.assertEqual(FUNDING_REBALANCE_GRACE_MS, 5 * 60 * 1000)
+
     def test_cost_hurdle_scales_with_contract_specific_settlement_cycle(self):
         now = 1_800_000_000_000
         deadline = now + DAY_MS
