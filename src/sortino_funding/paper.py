@@ -1024,7 +1024,7 @@ def _build_reports(
         "",
         "## Strategy",
         "",
-        "Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Select the highest-Sortino contract among those with a strictly negative current funding rate for the long leg, and the lowest-Sortino contract among those with a strictly positive current funding rate for the short leg. The next contract-specific settlement must occur after the entry safety window and before the next daily rebalance. Funding is an eligibility filter, not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.",
+        "Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Rank the long pool by highest Sortino and the short pool by lowest ordinary-return Sortino. A long requires negative current funding and a short requires positive current funding. The current funding rate is projected across the remaining contract-specific settlements before the next daily rebalance; projected carry must be at least 1.5x the estimated entry-plus-exit friction. With the base 8 bp fee and 5 bp slippage per action, round-trip friction is 26 bp and the minimum projected funding return is 39 bp per daily holding window. This uses the current rate as a constant-rate scenario, not a guarantee of future settlements. Funding is not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.",
         "",
         "## Portfolio paths",
         "",
@@ -1081,8 +1081,26 @@ def _build_reports(
             "- Signal-ready contracts: " + str(breadth.get("signal_ready", 0)),
             "- Long / short selections: " + str(breadth.get("long_count", 0)) + " / " + str(breadth.get("short_count", 0)),
             "- Excluded for candle readiness/errors: " + str(breadth.get("not_ready", 0)),
-            "- Funding-eligible candidates (long / short): " + str(breadth.get("long_funding_eligible", 0)) + " / " + str(breadth.get("short_funding_eligible", 0)),
+            "- Funding candidates examined (long / short): " + str(breadth.get("long_funding_candidates_examined", 0)) + " / " + str(breadth.get("short_funding_candidates_examined", 0)),
             "- Selected long / short funding-rate snapshots: " + str(breadth.get("selected_long_funding_rate", "not available")) + " / " + str(breadth.get("selected_short_funding_rate", "not available")),
+            "- Selected long / short projected settlement counts: " + str(breadth.get("selected_long_expected_settlement_count", "not available")) + " / " + str(breadth.get("selected_short_expected_settlement_count", "not available")),
+            "- Selected long / short projected funding returns: " + (
+                format(float(breadth["selected_long_projected_funding_return_rate"]) * 10_000, ".1f") + " / " +
+                format(float(breadth["selected_short_projected_funding_return_rate"]) * 10_000, ".1f") + " bp"
+                if breadth.get("selected_long_projected_funding_return_rate") is not None
+                and breadth.get("selected_short_projected_funding_return_rate") is not None else "not available"
+            ),
+            "- Funding round-trip cost / minimum coverage hurdle: " + (
+                format(float(breadth.get("round_trip_cost_rate", ROUND_TRIP_COST_RATE)) * 10_000, ".1f") +
+                " / " + format(float(breadth.get("minimum_projected_funding_return_rate", MIN_PROJECTED_FUNDING_RETURN_RATE)) * 10_000, ".1f") +
+                " bp (1.5x)"
+            ),
+            "- Selected long / short cost coverage: " + (
+                format(float(breadth["selected_long_funding_cost_coverage_multiple"]), ".2f") + "x / " +
+                format(float(breadth["selected_short_funding_cost_coverage_multiple"]), ".2f") + "x"
+                if breadth.get("selected_long_funding_cost_coverage_multiple") is not None
+                and breadth.get("selected_short_funding_cost_coverage_multiple") is not None else "not available"
+            ),
             "- Daily funding-filtered ranking: " + str(breadth.get("selection_method", "not available")),
             "- Selected long / short contracts: " + str(breadth.get("long_symbols", [])) + " / " + str(breadth.get("short_symbols", [])),
             "- Inverse-volatility common leverage multiplier: " + (
@@ -1125,7 +1143,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only; the current funding-rate sign is an eligibility filter (negative for an intended long receiver, positive for an intended short receiver), with each contract's next settlement required to fall before the next daily rebalance. Current rates are dynamic indicators, not guaranteed settlement rates. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
