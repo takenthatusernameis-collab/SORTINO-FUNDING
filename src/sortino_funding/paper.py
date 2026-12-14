@@ -17,6 +17,10 @@ LOOKBACK_RETURNS = 60
 MIN_CANDIDATES = 100
 DAILY_ANNUALIZATION = 365
 FUNDING_SETTLEMENT_SAFETY_MS = 15_000
+FUNDING_EXIT_SAFETY_MS = 15_000
+FUNDING_COST_COVERAGE_MULTIPLE = 1.5
+ROUND_TRIP_COST_RATE = 2.0 * (FEE_RATE + BASE_SLIPPAGE_RATE)
+MIN_PROJECTED_FUNDING_RETURN_RATE = ROUND_TRIP_COST_RATE * FUNDING_COST_COVERAGE_MULTIPLE
 LEGACY_STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
 WEEKLY_INTERMEDIATE_STRATEGY_IDS = {
     "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2",
@@ -114,69 +118,133 @@ def build_signal(
 
 def select_portfolio(
     candidates: list[dict[str, Any]],
-    ticker_map: dict[str, dict[str, Any]],
+    funding_lookup: Any,
     execution_time_ms: int,
     next_decision_time_ms: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    """Rank price-only Sortino within side-specific funding-eligible candidate sets.
+    """Select the top/ bottom price-Sortino assets that clear a cost-covered funding hurdle.
 
-    Longs require negative current funding (shorts pay longs); shorts require
-    positive current funding (longs pay shorts). A qualifying next settlement must
-    occur after the execution safety window and before the next daily rebalance.
-    Funding rate sign is an eligibility filter, never a Sortino input or rank tie-break.
+    Historical Sortino is price-only. A long requires negative funding; a short
+    requires positive funding. The current rate is projected across each known
+    settlement cycle remaining in the daily holding interval. Projected one-day
+    carry must cover at least 1.5x the estimated entry+exit fee/slippage.
     """
     if len(candidates) < MIN_CANDIDATES:
         raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
-    long_eligible = []
-    short_eligible = []
-    diagnostics: dict[str, dict[str, Any]] = {}
-    for item in candidates:
-        symbol = item["symbol"]
-        ticker = ticker_map.get(symbol)
-        reason = "FUNDING_TICKER_MISSING"
-        rate = None
-        next_settle = None
-        ticker_age_ms = None
-        if ticker is not None:
-            ticker_age_ms = execution_time_ms - int(ticker.get("timestamp_ms", 0))
-            rate = ticker.get("funding_rate")
-            next_settle = ticker.get("next_funding_timestamp_ms")
-            if ticker_age_ms < -30_000 or ticker_age_ms > MARK_MAX_AGE_MS:
-                reason = "FUNDING_TICKER_STALE"
-            elif rate is None or not math.isfinite(float(rate)):
-                reason = "FUNDING_RATE_MISSING_OR_INVALID"
-            elif next_settle is None:
-                reason = "NEXT_FUNDING_SETTLEMENT_MISSING"
-            elif int(next_settle) <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
-                reason = "NO_SETTLEMENT_AFTER_ENTRY_SAFETY_WINDOW"
-            elif int(next_settle) > next_decision_time_ms:
-                reason = "NEXT_SETTLEMENT_AFTER_NEXT_DAILY_REBALANCE"
-            elif float(rate) < 0:
-                reason = "LONG_FUNDING_RECEIVER_ELIGIBLE"
-                long_eligible.append(item)
-            elif float(rate) > 0:
-                reason = "SHORT_FUNDING_RECEIVER_ELIGIBLE"
-                short_eligible.append(item)
-            else:
-                reason = "ZERO_FUNDING_RATE"
-        diagnostics[symbol] = {
-            "funding_filter_status": reason,
-            "funding_rate_snapshot": rate,
-            "funding_snapshot_timestamp_ms": int(ticker["timestamp_ms"]) if ticker else None,
-            "funding_snapshot_age_ms": ticker_age_ms,
-            "next_funding_timestamp_ms": int(next_settle) if next_settle is not None else None,
-            "long_funding_eligible": item in long_eligible,
-            "short_funding_eligible": item in short_eligible,
+    if not callable(funding_lookup):
+        raise PaperCycleError("A per-contract funding-rate lookup is required for selection")
+
+    long_ranked = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
+    short_ranked = sorted(candidates, key=lambda x: (x["long_score"], x["symbol"]))
+    long_ranks = {item["symbol"]: rank for rank, item in enumerate(long_ranked, start=1)}
+    short_ranks = {item["symbol"]: rank for rank, item in enumerate(short_ranked, start=1)}
+    cache: dict[str, dict[str, Any]] = {}
+    diagnostics: dict[str, dict[str, Any]] = {
+        item["symbol"]: {
+            "funding_filter_status": "NOT_CHECKED_AFTER_SELECTION",
+            "long_funding_filter_status": "NOT_CHECKED",
+            "short_funding_filter_status": "NOT_CHECKED",
+            "funding_rate_snapshot": None,
+            "funding_snapshot_timestamp_ms": None,
+            "funding_snapshot_age_ms": None,
+            "next_funding_timestamp_ms": None,
+            "collect_cycle_hours": None,
+            "expected_settlement_count": 0,
+            "projected_funding_return_rate": 0.0,
+            "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+            "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+            "funding_cost_coverage_multiple": 0.0,
+            "long_funding_eligible": False,
+            "short_funding_eligible": False,
+            "long_price_sortino_rank": long_ranks[item["symbol"]],
+            "short_price_sortino_rank": short_ranks[item["symbol"]],
         }
-    if not long_eligible or not short_eligible:
+        for item in candidates
+    }
+
+    def get_details(symbol: str) -> dict[str, Any]:
+        if symbol not in cache:
+            details = funding_lookup(symbol)
+            if not isinstance(details, dict) or str(details.get("symbol", "")).upper() != symbol.upper():
+                raise PaperCycleError("Malformed per-contract funding-rate response for " + symbol)
+            cache[symbol] = details
+            diag = diagnostics[symbol]
+            rate = float(details["funding_rate"])
+            stamp = int(details["timestamp_ms"])
+            next_settle = int(details["next_funding_timestamp_ms"])
+            cycle_hours = int(details["collect_cycle_hours"])
+            if not math.isfinite(rate) or cycle_hours <= 0 or cycle_hours > 24 or next_settle <= 0 or stamp <= 0:
+                raise PaperCycleError("Invalid funding-rate metadata for " + symbol)
+            age_ms = execution_time_ms - stamp
+            if age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS:
+                common_status = "STALE_FUNDING_RATE_SNAPSHOT"
+            elif next_settle <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
+                common_status = "NEXT_SETTLEMENT_WITHIN_ENTRY_SAFETY_WINDOW"
+            elif next_settle > next_decision_time_ms - FUNDING_EXIT_SAFETY_MS:
+                common_status = "NO_SETTLEMENT_BEFORE_NEXT_DAILY_REBALANCE"
+            else:
+                common_status = "FUNDING_SNAPSHOT_READY"
+            cycle_ms = cycle_hours * 60 * 60 * 1000
+            settlement_count = (
+                max(0, (next_decision_time_ms - FUNDING_EXIT_SAFETY_MS - next_settle) // cycle_ms + 1)
+                if common_status == "FUNDING_SNAPSHOT_READY" else 0
+            )
+            projected = abs(rate) * settlement_count
+            coverage = projected / ROUND_TRIP_COST_RATE if ROUND_TRIP_COST_RATE > 0 else math.inf
+            diag.update({
+                "funding_rate_snapshot": rate,
+                "funding_snapshot_timestamp_ms": stamp,
+                "funding_snapshot_age_ms": age_ms,
+                "next_funding_timestamp_ms": next_settle,
+                "collect_cycle_hours": cycle_hours,
+                "expected_settlement_count": int(settlement_count),
+                "projected_funding_return_rate": projected,
+                "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+                "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+                "funding_cost_coverage_multiple": coverage,
+                "funding_filter_status": common_status,
+            })
+        return cache[symbol]
+
+    def assess(item: dict[str, Any], side: str) -> bool:
+        symbol = item["symbol"]
+        details = get_details(symbol)
+        diag = diagnostics[symbol]
+        rate = float(details["funding_rate"])
+        common_status = diag["funding_filter_status"]
+        if common_status != "FUNDING_SNAPSHOT_READY":
+            status = common_status
+        elif side == "long" and rate >= 0:
+            status = "FUNDING_SIGN_NOT_NEGATIVE_FOR_LONG"
+        elif side == "short" and rate <= 0:
+            status = "FUNDING_SIGN_NOT_POSITIVE_FOR_SHORT"
+        elif float(diag["projected_funding_return_rate"]) + 1e-12 < MIN_PROJECTED_FUNDING_RETURN_RATE:
+            status = "INSUFFICIENT_PROJECTED_FUNDING_VS_ROUND_TRIP_COST"
+        else:
+            status = "LONG_FUNDING_CARRY_ELIGIBLE" if side == "long" else "SHORT_FUNDING_CARRY_ELIGIBLE"
+        diag[side + "_funding_filter_status"] = status
+        if status.endswith("_CARRY_ELIGIBLE"):
+            diag[side + "_funding_eligible"] = True
+            return True
+        diag["funding_filter_status"] = status
+        return False
+
+    selected_long = None
+    for item in long_ranked:
+        if assess(item, "long"):
+            selected_long = item
+            break
+    selected_short = None
+    for item in short_ranked:
+        if assess(item, "short"):
+            selected_short = item
+            break
+
+    if selected_long is None or selected_short is None:
         return [], [], diagnostics
-    bullish = sorted(long_eligible, key=lambda x: (-x["long_score"], x["symbol"]))
-    bearish = sorted(short_eligible, key=lambda x: (x["long_score"], x["symbol"]))
-    longs = [bullish[0]]
-    shorts = [bearish[0]]
-    if longs[0]["symbol"] == shorts[0]["symbol"]:
+    if selected_long["symbol"] == selected_short["symbol"]:
         raise PaperCycleError("Funding-filtered top long and bottom short ranks overlap; no substitutions are permitted")
-    return longs, shorts, diagnostics
+    return [selected_long], [selected_short], diagnostics
 
 
 def _read_candles(path: Path) -> list[dict[str, Any]]:
