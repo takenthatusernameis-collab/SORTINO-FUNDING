@@ -182,7 +182,7 @@ def select_portfolio(
                 common_status = "STALE_FUNDING_RATE_SNAPSHOT"
             elif next_settle <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
                 common_status = "NEXT_SETTLEMENT_WITHIN_ENTRY_SAFETY_WINDOW"
-            elif next_settle > next_decision_time_ms - FUNDING_EXIT_SAFETY_MS:
+            elif next_settle > next_decision_time_ms + FUNDING_REBALANCE_GRACE_MS - FUNDING_EXIT_SAFETY_MS:
                 common_status = "NO_SETTLEMENT_BEFORE_NEXT_DAILY_REBALANCE"
             else:
                 common_status = "FUNDING_SNAPSHOT_READY"
