@@ -156,10 +156,8 @@ def select_portfolio(
             "long_funding_eligible": item in long_eligible,
             "short_funding_eligible": item in short_eligible,
         }
-    if not long_eligible:
-        raise PaperCycleError("No price-ready contract has negative funding and an upcoming settlement before the next daily rebalance")
-    if not short_eligible:
-        raise PaperCycleError("No price-ready contract has positive funding and an upcoming settlement before the next daily rebalance")
+    if not long_eligible or not short_eligible:
+        return [], [], diagnostics
     bullish = sorted(long_eligible, key=lambda x: (-x["long_score"], x["symbol"]))
     bearish = sorted(short_eligible, key=lambda x: (x["long_score"], x["symbol"]))
     longs = [bullish[0]]
