@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP"
           set -o pipefail
-          python scripts/paper_cycle.py --market-data-dir ../market-data --paper-state-dir ../paper-state --report-dir . \
+          python scripts/paper_cycle.py --event-name "$GITHUB_EVENT_NAME" --market-data-dir ../market-data --paper-state-dir ../paper-state --report-dir . \
             | tee "$RUNNER_TEMP/workflow-last-run.log"
       - name: Persist public MEXC data and coverage diagnostics
         id: persist_data
