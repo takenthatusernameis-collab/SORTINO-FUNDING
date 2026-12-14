@@ -69,6 +69,29 @@ class MEXCPublicClientTests(unittest.TestCase):
         self.assertEqual(rows[0]["timestamp_ms"], stamp * 1000)
         self.assertEqual(rows[0]["close"], 11.0)
 
+    def test_weekly_candles_use_seven_day_api_interval(self):
+        stamp = 1_800_000_000
+        calls = []
+        def handler(path, params):
+            calls.append(params)
+            return {
+                "success": True, "code": 0,
+                "data": {
+                    "time": [stamp], "open": ["10"], "high": ["12"],
+                    "low": ["9"], "close": ["11"], "vol": ["5"], "amount": ["55"],
+                },
+            }
+        client = self.make_client(handler)
+        rows = client.candles(
+            "ABC_USDT",
+            start_timestamp_ms=stamp * 1000,
+            end_timestamp_ms=(stamp + 604_800) * 1000,
+            interval="Week1",
+        )
+        self.assertEqual(rows[0]["timestamp_ms"], stamp * 1000)
+        self.assertEqual(calls[0]["interval"], "Week1")
+        self.assertEqual(calls[0]["end"] - calls[0]["start"], 604_800)
+
     def test_funding_pagination_and_open_interval_filter(self):
         calls = []
         pages = {
