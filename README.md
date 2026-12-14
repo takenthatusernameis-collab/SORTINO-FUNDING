@@ -22,7 +22,7 @@ A forward-only, paper-only MEXC USDT-perpetual study of the Sortino-ranked long/
 
 ## Persistence and outputs
 
-- `market-data` branch: daily universe snapshots, per-contract rolling daily candles, per-symbol readiness/score coverage, selected-signal CSVs, funding history and SHA-256 manifests.
+- `market-data` branch: daily universe snapshots, per-contract rolling daily candles, per-symbol readiness/score coverage, date-stamped coverage CSVs per signal bar (plus a latest pointer), selected-signal CSVs, funding history and SHA-256 manifests.
 - `paper-state` branch: account state, portfolio-level five-minute marks, append-only trade/funding/decision event journal.
 - `main` branch: `PAPER_STATUS.md`, `PAPER_TRADE_JOURNAL.md`, equal-exposure and risk-matched inverse-volatility equity curves.
 - GitHub Actions concurrency serializes writes; daily watermarks and event identifiers make retries idempotent.
