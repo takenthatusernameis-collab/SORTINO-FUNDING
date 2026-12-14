@@ -1,8 +1,12 @@
 # Sortino Funding — Forward Paper Status
 
-**Status:** DAILY_DECISION_COMPLETE
+**Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-14T21:37:38Z
+**Last public-data cycle:** 2026-12-14T21:41:04Z
+**Forward activation / first execution:** 2026-12-14T21:37:37Z
+**Last signal boundary:** 2026-12-14T00:00:00Z
+**Last paper execution:** 2026-12-14T21:37:37Z
+**Signal-to-execution delay:** 21.63 hours
 **Last processed daily close:** 2026-12-14T00:00:00Z
 **Marking:** COMPLETE
 
@@ -14,8 +18,8 @@
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 99.74 | 99.78 |
-| Return since activation | -0.26 | -0.22 |
+| Current marked NAV (USDT) | 99.87 | 99.89 |
+| Return since activation | -0.13 | -0.11 |
 | Realized price P&L (USDT) | 0.00 | 0.00 |
 | Realized funding cash flow (USDT) | 0.00 | 0.00 |
 | Estimated costs (USDT) | 0.26 | 0.22 |
@@ -29,10 +33,10 @@
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 99.84 | 99.87 |
-| 2.5 bp (+ 8 bp fee) | 99.79 | 99.83 |
-| 5.0 bp (+ 8 bp fee) | 99.74 | 99.78 |
-| 10.0 bp (+ 8 bp fee) | 99.64 | 99.70 |
+| 0.0 bp (+ 8 bp fee) | 99.97 | 99.97 |
+| 2.5 bp (+ 8 bp fee) | 99.92 | 99.93 |
+| 5.0 bp (+ 8 bp fee) | 99.87 | 99.89 |
+| 10.0 bp (+ 8 bp fee) | 99.77 | 99.80 |
 
 ## Latest signal diagnostics
 
