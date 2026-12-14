@@ -41,7 +41,7 @@ def utc_string(timestamp_ms: int) -> str:
 def sortino_score(returns: list[float], periods_per_year: int = 52) -> float:
     """Zero-target annualized Sortino; weekly strategy returns are annualized by sqrt(52)."""
     if len(returns) != LOOKBACK_RETURNS or any(not math.isfinite(float(x)) for x in returns):
-        raise ValueError("Sortino requires exactly 60 finite daily returns")
+        raise ValueError("Sortino requires exactly 60 finite weekly returns")
     mean = statistics.fmean(returns)
     downside_rms = math.sqrt(statistics.fmean(min(float(x), 0.0) ** 2 for x in returns))
     if downside_rms == 0:
@@ -879,7 +879,7 @@ def _build_reports(
         "**Last processed weekly close:** " + (
             utc_string(int(state["last_processed_week_ms"])) if state.get("last_processed_week_ms") else "not yet processed"
         ),
-        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Week1 close
+        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Week1 close",
         "**Marking:** " + mark_status,
         "",
         "## Strategy",
