@@ -435,7 +435,10 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 "create_time_ms": None, "opening_time_ms": None,
                 "category": "unclassified",
             })
-            funding_by_symbol[symbol] = -0.001 if index % 2 == 0 else 0.001
+            funding_by_symbol[symbol] = (
+                -0.0015 if index == 0 else 0.0015 if index == 99
+                else -0.0002 if index % 2 == 0 else 0.0002
+            )
 
         class FakeClient:
             def __init__(self):
@@ -462,6 +465,15 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
 
             def funding_history(self, symbol, *, start_timestamp_ms, end_timestamp_ms):
                 return []
+
+            def funding_rate(self, symbol):
+                return {
+                    "symbol": symbol,
+                    "funding_rate": funding_by_symbol[symbol],
+                    "timestamp_ms": self.now,
+                    "next_funding_timestamp_ms": self.now + 60 * 60 * 1000,
+                    "collect_cycle_hours": 8,
+                }
 
             def tickers(self):
                 self.ticker_calls += 1
@@ -498,8 +510,18 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(state["activation_timestamp_source"], "first paper execution")
             self.assertEqual(state["latest_breadth"]["long_symbols"], ["S000_USDT"])
             self.assertEqual(state["latest_breadth"]["short_symbols"], ["S099_USDT"])
-            self.assertEqual(state["latest_breadth"]["long_funding_eligible"], 50)
-            self.assertEqual(state["latest_breadth"]["short_funding_eligible"], 50)
+            self.assertEqual(state["latest_breadth"]["long_funding_eligible"], 1)
+            self.assertEqual(state["latest_breadth"]["short_funding_eligible"], 1)
+            self.assertEqual(state["latest_breadth"]["long_funding_candidates_examined"], 1)
+            self.assertEqual(state["latest_breadth"]["short_funding_candidates_examined"], 1)
+            self.assertEqual(state["latest_breadth"]["selected_long_expected_settlement_count"], 3)
+            self.assertEqual(state["latest_breadth"]["selected_short_expected_settlement_count"], 3)
+            self.assertGreaterEqual(
+                state["latest_breadth"]["selected_long_funding_cost_coverage_multiple"], 1.5
+            )
+            self.assertGreaterEqual(
+                state["latest_breadth"]["selected_short_funding_cost_coverage_multiple"], 1.5
+            )
             self.assertEqual(client.candle_intervals, {"Day1"})
             self.assertEqual(client.instrument_calls, 1)
             self.assertAlmostEqual(
@@ -522,7 +544,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             )
             with (state_dir / "snapshots.csv").open(newline="", encoding="utf-8") as handle:
                 self.assertEqual(len(list(csv.DictReader(handle))), 1)
-            self.assertIn("negative current funding", (reports / "PAPER_STATUS.md").read_text())
+            self.assertIn("39.0 bp", (reports / "PAPER_STATUS.md").read_text())
 
             client.now += 300_000
             second = run_cycle(
