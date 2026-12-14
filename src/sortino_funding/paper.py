@@ -108,20 +108,19 @@ def build_signal(
             raise ValueError("Duplicate funding settlement timestamp supplied to weekly signal")
         settlements[stamp] = rate
 
-    funding_rate_sums = []
-    funding_event_counts = []
+    funding_rate_sums = [0.0] * LOOKBACK_RETURNS
+    funding_event_counts = [0] * LOOKBACK_RETURNS
+    first_period_start_ms = stamps[1]
+    for stamp, rate in settlements.items():
+        offset_ms = stamp - first_period_start_ms
+        if 0 < offset_ms <= LOOKBACK_RETURNS * bar_ms:
+            bucket = (offset_ms - 1) // bar_ms
+            funding_rate_sums[bucket] += rate
+            funding_event_counts[bucket] += 1
+    funding_rate_sums = [math.fsum([value]) for value in funding_rate_sums]
     long_returns = []
     short_returns = []
-    for index, price_return in enumerate(price_returns):
-        period_start_ms = stamps[index + 1]
-        period_end_ms = period_start_ms + bar_ms
-        period_rates = [
-            rate for stamp, rate in settlements.items()
-            if period_start_ms < stamp <= period_end_ms
-        ]
-        funding_rate_sum = math.fsum(period_rates)
-        funding_rate_sums.append(funding_rate_sum)
-        funding_event_counts.append(len(period_rates))
+    for price_return, funding_rate_sum in zip(price_returns, funding_rate_sums):
         # Positive rates are paid by longs and received by shorts; negative rates reverse this.
         long_returns.append(price_return - funding_rate_sum)
         short_returns.append(-price_return + funding_rate_sum)
