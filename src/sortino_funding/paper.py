@@ -20,6 +20,10 @@ FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 MARK_MAX_AGE_MS = 300_000
 COST_SENSITIVITY_BPS = (0.0, 2.5, 5.0, 10.0)
+SNAPSHOT_FIELDS = (
+    "timestamp_ms", "timestamp_utc", "equal_nav", "equal_drawdown",
+    "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
+)
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
 STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
 
@@ -501,12 +505,18 @@ def _mark_paths(
     return True, "COMPLETE", result
 
 
+def _ensure_snapshot_file(path: Path) -> None:
+    """Create the durable snapshot journal header before any mark attempt."""
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        csv.DictWriter(handle, fieldnames=SNAPSHOT_FIELDS).writeheader()
+
+
 def _append_snapshot(path: Path, row: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fields = [
-        "timestamp_ms", "timestamp_utc", "equal_nav", "equal_drawdown",
-        "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
-    ]
+    fields = list(SNAPSHOT_FIELDS)
     if path.exists():
         with path.open(newline="", encoding="utf-8") as handle:
             for existing in csv.DictReader(handle):
@@ -699,6 +709,7 @@ def run_cycle(
     snapshots_path = state_root / "snapshots.csv"
     market_data.mkdir(parents=True, exist_ok=True)
     state_root.mkdir(parents=True, exist_ok=True)
+    _ensure_snapshot_file(snapshots_path)
     client = client or MEXCPublicClient()
     state = _load_state(state_path)
     seen = _load_seen_events(events_path)
@@ -714,7 +725,7 @@ def run_cycle(
         raise PaperCycleError("Unable to identify latest completed UTC daily candle")
 
     cycle_status = "SNAPSHOT_ONLY"
-    breadth = None
+    breadth = state.get("latest_breadth")
     if int(state["last_processed_bar_ms"]) < decision_time_ms:
         cycle_status = _run_daily_decision(
             client, state, market_data, events_path, seen,
@@ -824,12 +835,16 @@ def _run_daily_decision(
             })
     coverage_dir = market_data / "coverage"
     coverage_dir.mkdir(parents=True, exist_ok=True)
-    with (coverage_dir / "latest.csv").open("w", newline="", encoding="utf-8") as handle:
+    latest_coverage_path = coverage_dir / "latest.csv"
+    with latest_coverage_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=["symbol", "status", "candle_rows_retained", "latest_candle_open_ms", "candle_sha256", "long_sortino", "short_sortino", "volatility_30d"])
         writer.writeheader()
         writer.writerows(coverage_rows)
-
-    coverage_sha256 = hashlib.sha256((coverage_dir / "latest.csv").read_bytes()).hexdigest()
+    # Keep one dated point-in-time coverage snapshot per signal bar; latest.csv is only a convenience pointer.
+    coverage_snapshot_path = coverage_dir / ("coverage-" + str(decision_time_ms) + ".csv")
+    coverage_bytes = latest_coverage_path.read_bytes()
+    coverage_snapshot_path.write_bytes(coverage_bytes)
+    coverage_sha256 = hashlib.sha256(coverage_bytes).hexdigest()
     universe_sha256 = hashlib.sha256((universe_dir / ("snapshot-" + str(decision_time_ms) + ".json")).read_bytes()).hexdigest()
     _atomic_json(universe_dir / "latest_manifest.json", {
         "captured_at_utc": utc_string(client.server_time_ms()),
@@ -842,6 +857,7 @@ def _run_daily_decision(
         "all_asset_categories_preserved": True,
         "universe_snapshot_sha256": universe_sha256,
         "coverage_csv_sha256": coverage_sha256,
+        "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         "per_symbol_candle_sha256_in_coverage_csv": True,
     })
 
@@ -901,6 +917,7 @@ def _run_daily_decision(
         "all_asset_categories_preserved": True,
         "universe_snapshot_sha256": universe_sha256,
         "coverage_csv_sha256": coverage_sha256,
+        "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         "signal_snapshot": str(signal_path.relative_to(market_data)),
         "signal_snapshot_sha256": hashlib.sha256(signal_path.read_bytes()).hexdigest(),
         "selected_longs": [x["symbol"] for x in longs],
@@ -1048,6 +1065,7 @@ def _run_daily_decision(
         "candle_endpoint": "/api/v1/contract/kline/{symbol}?interval=Day1",
         "universe_snapshot_sha256": universe_sha256,
         "coverage_csv_sha256": coverage_sha256,
+        "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         "signal_snapshot": str(signal_path.relative_to(market_data)),
         "signal_snapshot_sha256": hashlib.sha256(signal_path.read_bytes()).hexdigest(),
         "per_symbol_candle_sha256_in_coverage_csv": True,
