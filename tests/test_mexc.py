@@ -96,6 +96,7 @@ class MEXCPublicClientTests(unittest.TestCase):
         calls = []
         pages = {
             1: [
+                {"settleTime": 130, "fundingRate": "0.02"},
                 {"settleTime": 120, "fundingRate": "0.01"},
                 {"settleTime": 110, "fundingRate": "-0.005"},
             ],
@@ -108,9 +109,9 @@ class MEXCPublicClientTests(unittest.TestCase):
             calls.append(params["page_num"])
             return {"success": True, "code": 0, "data": {"resultList": pages[params["page_num"]]}}
         client = self.make_client(handler)
-        rows = client.funding_history("ABC_USDT", start_timestamp_ms=100, end_timestamp_ms=130, page_size=2)
+        rows = client.funding_history("ABC_USDT", start_timestamp_ms=100, end_timestamp_ms=130, page_size=3)
         self.assertEqual(calls, [1, 2])
-        self.assertEqual([x["timestamp_ms"] for x in rows], [110, 120])
+        self.assertEqual([x["timestamp_ms"] for x in rows], [110, 120, 130])
 
     def test_funding_pagination_limit_is_not_silently_accepted(self):
         def handler(path, params):
