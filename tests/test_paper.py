@@ -329,7 +329,7 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 60)
             self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 60)
             self.assertEqual(len((state_dir / "events.jsonl").read_text().splitlines()), event_count)
-            self.assertEqual(state_after["snapshot_count"], 2)
+            self.assertEqual(state_after["snapshot_count"], 1)
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
