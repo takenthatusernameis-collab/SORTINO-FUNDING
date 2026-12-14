@@ -362,8 +362,11 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertTrue((reports / "PAPER_STATUS.md").exists())
             self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
             self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
-            self.assertIn("Signal-ready contracts", (reports / "PAPER_STATUS.md").read_text())
-            self.assertIn("Signal-to-execution delay", (reports / "PAPER_STATUS.md").read_text())
+            status_text = (reports / "PAPER_STATUS.md").read_text()
+            self.assertIn("Signal-ready contracts", status_text)
+            self.assertIn("Signal-to-execution delay", status_text)
+            self.assertIn("![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)", status_text)
+            self.assertIn("![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)", status_text)
             self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
             self.assertIn("Drawdown", (reports / "inverse_volatility_equity_curve.svg").read_text())
 
