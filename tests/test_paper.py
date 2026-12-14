@@ -197,6 +197,56 @@ class FundingAndStateTests(unittest.TestCase):
                 _load_seen_events(path)
 
 
+
+class TradeHistoryReportTests(unittest.TestCase):
+    def test_closed_trade_history_pairs_events_and_nets_estimated_costs(self):
+        from sortino_funding.paper import _trade_records_for_path
+
+        events = [
+            {
+                "event_type": "POSITION_OPENED", "path": "equal",
+                "timestamp_ms": 1000, "symbol": "ABC_USDT", "side": "long",
+                "entry_price": 10.0, "entry_notional_usdt": 100.0,
+                "quantity_base_fractional": 10.0,
+                "estimated_entry_cost_usdt": 0.1,
+            },
+            {
+                "event_type": "POSITION_CLOSED", "path": "equal",
+                "timestamp_ms": 2000, "entry_time_ms": 1000,
+                "symbol": "ABC_USDT", "side": "long",
+                "entry_price": 10.0, "exit_price": 10.3,
+                "quantity_base": 10.0, "price_pnl_usdt": 3.0,
+                "funding_pnl_usdt": 1.0, "estimated_cost_usdt": 0.2,
+            },
+        ]
+        records = _trade_records_for_path("equal", {"positions": []}, events)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["status"], "CLOSED")
+        self.assertEqual(records[0]["symbol"], "ABC_USDT")
+        self.assertAlmostEqual(records[0]["net_realized_pnl_usdt"], 3.7)
+
+    def test_unclosed_trade_is_only_reported_as_open_when_still_in_state(self):
+        from sortino_funding.paper import _trade_records_for_path
+
+        event = {
+            "event_type": "POSITION_OPENED", "path": "inverse_vol",
+            "timestamp_ms": 1000, "symbol": "XYZ_USDT", "side": "short",
+            "entry_price": 5.0, "entry_notional_usdt": 25.0,
+            "quantity_base_fractional": 5.0,
+            "estimated_entry_cost_usdt": 0.05,
+        }
+        active = {
+            "positions": [{
+                "symbol": "XYZ_USDT", "side": "short", "entry_time_ms": 1000,
+                "entry_price": 5.0, "entry_notional": 25.0,
+                "quantity_base": 5.0, "target_weight": -0.25,
+            }]
+        }
+        records = _trade_records_for_path("inverse_vol", active, [event])
+        self.assertEqual(records[0]["status"], "OPEN")
+        self.assertIsNone(records[0]["net_realized_pnl_usdt"])
+
+
 class InverseVolatilityTests(unittest.TestCase):
     def test_inverse_vol_weights_are_risk_matched_to_equal_path(self):
         base = [0.001 * math.sin(i / 3.0) + 0.002 for i in range(60)]
@@ -365,6 +415,13 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             status_text = (reports / "PAPER_STATUS.md").read_text()
             self.assertIn("Signal-ready contracts", status_text)
             self.assertIn("Signal-to-execution delay", status_text)
+            self.assertIn("#### Exposure (entry-notional basis)", status_text)
+            self.assertIn("| Open positions (long / short) | 30 / 30 |", status_text)
+            self.assertIn("| Gross entry exposure / initial NAV | 2.0000x |", status_text)
+            self.assertIn("#### Trade history", status_text)
+            self.assertIn("Ledger totals for this path: **60 open**, **0 closed**, **0 unreconciled**.", status_text)
+            self.assertIn("append-only event ledger", status_text)
+            self.assertIn("Net realized P&L (USDT)", status_text)
             self.assertIn("![Equal-exposure equity and drawdown](equal_exposure_equity_curve.svg)", status_text)
             self.assertIn("![Risk-matched inverse-volatility equity and drawdown](inverse_volatility_equity_curve.svg)", status_text)
             self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
