@@ -42,6 +42,18 @@ def utc_string(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _json_score(value: float) -> float | str:
+    """Preserve signed infinite Sortino scores without emitting non-standard JSON."""
+    numeric = float(value)
+    if math.isfinite(numeric):
+        return numeric
+    if numeric > 0:
+        return "Infinity"
+    if numeric < 0:
+        return "-Infinity"
+    return "NaN"
+
+
 def sortino_score(returns: list[float], periods_per_year: int = DAILY_ANNUALIZATION) -> float:
     """Zero-target annualized Sortino for the 60-observation price-return signal."""
     if len(returns) != LOOKBACK_RETURNS or any(not math.isfinite(float(x)) for x in returns):
@@ -1618,8 +1630,8 @@ def _run_daily_decision(
         "short_funding_eligible_count": eligible_short_count,
         "long_symbols": breadth["long_symbols"],
         "short_symbols": breadth["short_symbols"],
-        "selected_long_price_sortino": long_item["long_score"],
-        "selected_short_price_sortino": short_item["long_score"],
+        "selected_long_price_sortino": _json_score(long_item["long_score"]),
+        "selected_short_price_sortino": _json_score(short_item["long_score"]),
         "selected_long_funding_rate_snapshot": selected_funding["long"]["funding_rate_snapshot"],
         "selected_short_funding_rate_snapshot": selected_funding["short"]["funding_rate_snapshot"],
         "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
