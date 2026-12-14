@@ -20,9 +20,11 @@ The portfolio holds at most one USDT perpetual long and one USDT perpetual short
 
 > Restore the forward-only MEXC paper simulator to a daily decision cadence. At each newly completed UTC Day1 candle, use 61 consecutive daily closes to calculate 60 simple price returns and a zero-target annualized Sortino with downside RMS over all 60 returns, annualized by sqrt(365). This Sortino must be based only on price history.
 >
-> At the actual decision execution time, take one fresh bulk MEXC ticker snapshot and apply a deterministic funding-direction eligibility filter. A contract is long-eligible only when its current funding rate is strictly negative and its next contract-specific settlement is more than 15 seconds after entry but no later than the next daily decision boundary. A contract is short-eligible only when its current funding rate is strictly positive and the same settlement timing condition is met. Zero, missing, invalid or stale funding data is not eligible. Do not interpret missing data as zero.
+> At the actual daily decision, rank the signal-ready universe by price-only Sortino: highest first for the long scan, lowest ordinary-return score first for the short scan. Query the public per-contract MEXC funding endpoint for candidates in that order; it supplies the current funding rate, collectCycle in hours, nextSettleTime and snapshot timestamp. A long must have a strictly negative rate; a short must have a strictly positive rate.
 >
-> Rank the long-eligible pool by ordinary price-return Sortino descending and take exactly one highest-ranked asset. Rank the short-eligible pool by ordinary price-return Sortino ascending and take exactly one lowest-ranked asset. Break ties alphabetically by symbol. Do not rank, weight or adjust Sortino by funding magnitude, and do not introduce a positive Sortino threshold. Require at least 100 signal-ready assets overall and at least one funding-eligible asset on each side. If either side is empty or data is incomplete, do not mutate the existing book or consume the daily watermark; the next scheduled five-minute poll retries.
+> Use the remaining contract-specific settlements between actual entry plus 15 seconds and the next daily decision boundary minus 15 seconds to project carry, assuming the current rate persists unchanged across those settlements. The current rate is a scenario input, not a guarantee of future settlement rates. Require projected carry to be at least 1.5x estimated round-trip friction. With the existing 8 bp fee plus 5 bp slippage per entry/exit action, round-trip friction is 26 bp and the minimum projected daily carry is 39 bp. This translates to approximately 13 bp per event for an 8-hour contract with three remaining settlements, or 6.5 bp per event for a 4-hour contract with six remaining settlements.
+>
+> Scan the long ranking from best to worst and take the first candidate that clears the negative-funding and 39 bp projected-carry conditions. Scan the short ranking from worst to best and take the first candidate that clears the positive-funding and same carry conditions. Break exact Sortino ties alphabetically by symbol. Funding magnitude is a minimum eligibility hurdle, not a rank key or Sortino adjustment. Stop after identifying one contract per side and mark unexamined lower-ranked contracts as not checked. An API error during a necessary funding lookup blocks the selection instead of silently skipping a candidate. Require at least 100 price-signal-ready assets overall and one qualified asset on each side. If either side has no qualified candidate, leave the prior book untouched and do not consume the daily watermark; the next scheduled five-minute poll retries.
 >
 > Keep the equal-exposure 1.0x NAV long + 1.0x NAV short main path and the separate inverse-30-day-price-volatility alternative, initially normalized to 2.0x gross and then scaled to match the equal path's trailing 60-day price-return volatility. Use fresh current public fair/mark prices for actual entry/exit. Continue to reconcile actual funding settlement history only for held contracts, strictly inside actual holding intervals, with the documented entry-notional proxy. Charge the established 8 bp fee plus 5 bp base slippage on each entry and exit, with the existing slippage sensitivities. Costs and realized funding affect NAV, not Sortino ranking.
 >
@@ -35,12 +37,14 @@ The portfolio holds at most one USDT perpetual long and one USDT perpetual short
 | Timeframe | MEXC Day1, first scheduled five-minute poll after each completed daily candle | Restores prior daily cadence |
 | Sortino history | 61 completed closes → 60 price-only daily returns | Keeps score distinct from funding carry |
 | Sortino annualization | Zero target, downside RMS across all 60 observations, sqrt(365) | Explicit daily-period convention |
-| Long rank | Highest ordinary Sortino among current negative-funding candidates | Price strength plus a funding receipt direction |
-| Short rank | Lowest ordinary Sortino among current positive-funding candidates | Price weakness plus a funding receipt direction |
-| Funding amount | Sign only is a candidate filter; magnitude does not rank | Prevents a second score from obscuring the Sortino rank |
-| Settlement timing | NextSettleTime > entry + 15 seconds and <= next daily boundary | Ensures an expected funding event during the intended daily holding window |
-| Missing funding data | Exclude candidate with a diagnostic reason; never substitute zero | Avoids manufactured neutral readings |
-| Portfolio breadth | At least 100 price-ready contracts; at least one eligible candidate per side | Maintains a broad research universe while preserving the two-leg requirement |
+| Long rank | Highest price Sortino among negative-funding assets that clear the projected carry hurdle | Price strength plus economically meaningful long-side carry |
+| Short rank | Lowest ordinary price Sortino among positive-funding assets that clear the hurdle | Price weakness plus economically meaningful short-side carry |
+| Funding hurdle | Projected carry >= 1.5x round-trip friction: 39 bp per daily holding interval | Avoids signals whose expected funding is too small relative to transaction costs |
+| Settlement count | Count remaining events from each contract's nextSettleTime and collectCycle | Handles contract-specific settlement cycles |
+| Funding projection | Current rate multiplied by remaining settlements, assuming rate persistence | Transparent daily carry scenario; actual settlement records remain authoritative |
+| Selection scan | Scan in Sortino order, stop at first qualifying asset on each side | Keeps exact Sortino priority while avoiding a full-universe per-symbol funding lookup |
+| Missing funding data | API errors block the scan; malformed/stale data is ineligible; never substitute zero | Avoids manufactured neutral readings |
+| Portfolio breadth | At least 100 price-ready contracts; at least one carry-qualified candidate per side | Maintains broad price-history coverage and the two-leg requirement |
 | Position count | One long and one short | Retains the latest requested concentrated portfolio |
 | Main sizing | 1.0x NAV long, 1.0x NAV short | Equal-exposure reference |
 | Alternative sizing | Inverse 30-day price volatility, 2x gross normalization, common 60-day risk-match multiplier | Sizing comparison, same names and same signal |
@@ -54,13 +58,14 @@ The portfolio holds at most one USDT perpetual long and one USDT perpetual short
 1. Inspect current source, workflow and persisted paper-state schema. Identify the old daily state and the intermediate weekly versions.
 2. Restore Day1 candle refresh, UTC daily watermark and schedule-only rebalance gate.
 3. Restore a price-only 60-return Sortino calculation and 30-day price-volatility estimate.
-4. Implement current-funding eligibility from one fresh bulk ticker snapshot, including per-symbol timestamp age, funding-rate sign, next settlement timestamp and a 15-second safety window.
-5. Implement deterministic independent candidate pools, rank order and alphabetical tie breaks. Persist all candidate ranks and funding eligibility reasons in coverage and daily signal CSVs.
-6. Reconcile held-position actual funding settlement history only at close/rebalance; preserve strict holding-interval boundaries and pagination fail-closed behavior.
-7. Keep fee/slippage accounting separate from Sortino. Preserve equal-exposure and risk-matched inverse-volatility paths.
-8. Migrate the current paper state without resetting NAV, event history, realized P&L or existing open positions. A non-schedule event may persist transition metadata but cannot trade.
-9. Update README, strategy contract, plan, status generator, trade journal and equity/drawdown reports.
-10. Validate with unit and integration tests. If the scheduled workflow subsequently runs, verify the daily decision, selected long/short, funding snapshot, funding settlement records, exposure and report outputs. Do not force a scheduled execution or backdate one.
+4. Add the public per-contract funding-rate endpoint, parsing fundingRate, collectCycle, nextSettleTime and timestamp. Confirm stale/missing/malformed metadata fails closed.
+5. Implement the 26 bp round-trip cost calculation and 39 bp minimum projected daily funding hurdle (1.5x coverage). Calculate contract-specific settlement counts with 15-second entry/exit safety windows and expose projected carry and cost-coverage diagnostics.
+6. Scan contracts in descending/ascending price-Sortino order for the long/short legs; stop after one qualified contract per side. Persist Sortino ranks, examined candidates, current rates, settlement cycles, projected carry and coverage in daily coverage and signal snapshots.
+7. Reconcile held-position actual funding settlement history only at close/rebalance; preserve strict holding-interval boundaries and pagination fail-closed behavior.
+8. Keep fee/slippage accounting separate from Sortino. Preserve equal-exposure and risk-matched inverse-volatility paths.
+9. Migrate the current paper state without resetting NAV, event history, realized P&L or existing open positions. A non-schedule event may persist transition metadata but cannot trade.
+10. Update README, strategy contract, plan, status generator, trade journal and equity/drawdown reports.
+11. Validate mathematical scoring, 8-hour/4-hour settlement counts, exact 39 bp hurdle boundaries, stale/missing funding data, API errors, daily cadence, migration safety, funding accounting, cost accounting and risk-matched sizing. Do not force a scheduled execution or backdate one.
 
 ## Operational guardrails
 
@@ -68,6 +73,6 @@ The portfolio holds at most one USDT perpetual long and one USDT perpetual short
 - Scheduling: retain the existing five-minute GitHub Actions cron. No new scheduler and no schedule change.
 - Safety: public market data only; no private keys, live orders, wallet access or testnet.
 - Reproducibility: preserve signal snapshots, candidate eligibility diagnostics, current funding snapshot values, next settlement timestamps and decision manifests.
-- Failure handling: partial current-universe candle acquisition, insufficient price breadth, missing selected execution marks, or incomplete outgoing funding pagination must not advance financial state. Lack of an eligible funding side leaves the current book untouched and retries on a later scheduled poll.
-- Interpretation: a negative funding rate means shorts pay longs, and a positive rate means longs pay shorts. This is a funding-direction/positioning proxy, not a direct measurement of outstanding short interest. Current rates are dynamic and may change before settlement.
+- Failure handling: partial current-universe candle acquisition, insufficient price breadth, funding lookup errors, no candidate clearing the 39 bp projected carry hurdle, missing selected execution marks, or incomplete outgoing funding pagination must not advance financial state. Lack of a qualified side leaves the current book untouched and retries on a later scheduled poll.
+- Interpretation: a negative funding rate means shorts pay longs, and a positive rate means longs pay shorts. This is a funding-direction/positioning proxy, not a direct measurement of outstanding short interest. The projected carry calculation assumes the current rate persists across the remaining settlements; actual rates may change before each settlement.
 - No claims of profitable funding carry, execution capacity or forward validation until supported by actual persisted observations.
