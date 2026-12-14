@@ -69,9 +69,17 @@ def _weekly_decision_due(event_name: str, last_processed_week_ms: int, decision_
 
 
 def build_signal(
-    candles: list[dict[str, Any]], symbol: str, bar_ms: int = WEEK_MS,
+    candles: list[dict[str, Any]], symbol: str, funding_rows: list[dict[str, Any]],
+    bar_ms: int = WEEK_MS,
 ) -> dict[str, Any] | None:
-    """Build a signal only from 61 consecutive completed weekly closes ending on the signal bar."""
+    """Build 60 weekly side-specific total returns from 61 closes and complete funding history.
+
+    MEXC candle timestamps are bar opens; each close-to-close return from row i to i+1
+    corresponds to the interval (timestamp[i+1], timestamp[i+1] + bar_ms]. A settlement
+    exactly at the interval end is included in that return; one at the start is not.
+    """
+    if funding_rows is None:
+        raise ValueError("Complete funding history must be supplied explicitly; use [] only after a complete empty response")
     ordered = sorted(candles, key=lambda row: int(row["timestamp_ms"]))
     if len(ordered) < LOOKBACK_RETURNS + 1:
         return None
@@ -82,30 +90,71 @@ def build_signal(
     closes = [float(row["close"]) for row in window]
     if any(not math.isfinite(x) or x <= 0 for x in closes):
         return None
-    returns = [b / a - 1.0 for a, b in zip(closes, closes[1:])]
-    if any(not math.isfinite(x) for x in returns):
+    price_returns = [b / a - 1.0 for a, b in zip(closes, closes[1:])]
+    if any(not math.isfinite(x) for x in price_returns):
         return None
+
+    settlements: dict[int, float] = {}
+    for row in funding_rows:
+        try:
+            stamp = int(row["timestamp_ms"])
+            rate = float(row["funding_rate"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Malformed funding settlement supplied to weekly signal") from exc
+        if not math.isfinite(rate):
+            raise ValueError("Non-finite funding settlement supplied to weekly signal")
+        if stamp in settlements:
+            raise ValueError("Duplicate funding settlement timestamp supplied to weekly signal")
+        settlements[stamp] = rate
+
+    funding_rate_sums = []
+    funding_event_counts = []
+    long_returns = []
+    short_returns = []
+    for index, price_return in enumerate(price_returns):
+        period_start_ms = stamps[index + 1]
+        period_end_ms = period_start_ms + bar_ms
+        period_rates = [
+            rate for stamp, rate in settlements.items()
+            if period_start_ms < stamp <= period_end_ms
+        ]
+        funding_rate_sum = math.fsum(period_rates)
+        funding_rate_sums.append(funding_rate_sum)
+        funding_event_counts.append(len(period_rates))
+        # Positive rates are paid by longs and received by shorts; negative rates reverse this.
+        long_returns.append(price_return - funding_rate_sum)
+        short_returns.append(-price_return + funding_rate_sum)
+
     return {
         "symbol": symbol,
         "timestamp_ms": stamps[-1],
         "close": closes[-1],
-        "returns": returns,
-        "long_score": sortino_score(returns, periods_per_year=52),
-        "short_score": sortino_score([-x for x in returns], periods_per_year=52),
-        "volatility_30w": statistics.pstdev(returns[-30:]),
+        "returns": price_returns,
+        "long_returns": long_returns,
+        "short_returns": short_returns,
+        "funding_rate_sums": funding_rate_sums,
+        "funding_event_counts": funding_event_counts,
+        "funding_rate_sum_60w": math.fsum(funding_rate_sums),
+        "funding_event_count_60w": sum(funding_event_counts),
+        "price_score": sortino_score(price_returns, periods_per_year=52),
+        "inverted_price_score": sortino_score([-x for x in price_returns], periods_per_year=52),
+        "long_score": sortino_score(long_returns, periods_per_year=52),
+        "short_score": sortino_score(short_returns, periods_per_year=52),
+        "long_volatility_30w": statistics.pstdev(long_returns[-30:]),
+        "short_volatility_30w": statistics.pstdev(short_returns[-30:]),
     }
 
 
 def select_portfolio(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Select exactly the highest and lowest ordinary-return Sortino contracts."""
+    """Select the strongest funding-adjusted long and short Sortino contracts."""
     if len(candidates) < MIN_CANDIDATES:
         raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
     bullish = sorted(candidates, key=lambda x: (-x["long_score"], x["symbol"]))
-    bearish = sorted(candidates, key=lambda x: (x["long_score"], x["symbol"]))
+    bearish = sorted(candidates, key=lambda x: (-x["short_score"], x["symbol"]))
     longs = [bullish[0]]
     shorts = [bearish[0]]
     if longs[0]["symbol"] == shorts[0]["symbol"]:
-        raise PaperCycleError("Top bullish and bottom bearish rank overlap; no substitutions are permitted")
+        raise PaperCycleError("Top funding-adjusted long and short ranks overlap; no substitutions are permitted")
     return longs, shorts
 
 
@@ -336,11 +385,12 @@ def _portfolio_return_series(
     longs: list[dict[str, Any]], shorts: list[dict[str, Any]],
     long_weights: dict[str, float], short_weights: dict[str, float],
 ) -> list[float]:
+    """Combine the long- and short-side funding-adjusted return streams."""
     series = []
     for index in range(LOOKBACK_RETURNS):
-        long_return = sum(long_weights[x["symbol"]] * x["returns"][index] for x in longs)
-        short_return = sum(short_weights[x["symbol"]] * x["returns"][index] for x in shorts)
-        series.append(long_return - short_return)
+        long_return = sum(long_weights[x["symbol"]] * x["long_returns"][index] for x in longs)
+        short_return = sum(short_weights[x["symbol"]] * x["short_returns"][index] for x in shorts)
+        series.append(long_return + short_return)
     return series
 
 
@@ -356,9 +406,16 @@ def inverse_volatility_weights(
     selected = longs + shorts
     if len(longs) != 1 or len(shorts) != 1:
         return None, None, None, "Inverse-volatility sizing requires exactly one long and one short"
-    if any(not math.isfinite(x["volatility_30w"]) or x["volatility_30w"] <= 0 for x in selected):
-        return None, None, None, "A selected asset has zero/undefined 30-week volatility"
-    raw = {x["symbol"]: 1.0 / x["volatility_30w"] for x in selected}
+    for item in longs:
+        if not math.isfinite(item["long_volatility_30w"]) or item["long_volatility_30w"] <= 0:
+            return None, None, None, "Selected long has zero/undefined 30-week funding-adjusted volatility"
+    for item in shorts:
+        if not math.isfinite(item["short_volatility_30w"]) or item["short_volatility_30w"] <= 0:
+            return None, None, None, "Selected short has zero/undefined 30-week funding-adjusted volatility"
+    raw = {
+        **{x["symbol"]: 1.0 / x["long_volatility_30w"] for x in longs},
+        **{x["symbol"]: 1.0 / x["short_volatility_30w"] for x in shorts},
+    }
     raw_total = sum(raw.values())
     if not math.isfinite(raw_total) or raw_total <= 0:
         return None, None, None, "Inverse-volatility weights are non-finite"
