@@ -18,6 +18,7 @@ MIN_CANDIDATES = 100
 WEEK_MS = 7 * DAY_MS
 WEEK_ANCHOR_MS = 4 * DAY_MS  # Monday 00:00 UTC
 LEGACY_STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
+INTERMEDIATE_STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 MARK_MAX_AGE_MS = 300_000
@@ -27,7 +28,7 @@ SNAPSHOT_FIELDS = (
     "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
 )
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
-STRATEGY_ID = "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2"
+STRATEGY_ID = "sortino60w-funding-adjusted-side-sortino-single-perpetual-risk-matched-v3"
 
 
 class PaperCycleError(RuntimeError):
@@ -243,7 +244,7 @@ def _load_state(path: Path) -> dict[str, Any]:
     if (
         state.get("schema_version") != 1
         or state.get("account_id") != ACCOUNT_ID
-        or state.get("strategy_id") not in {STRATEGY_ID, LEGACY_STRATEGY_ID}
+        or state.get("strategy_id") not in {STRATEGY_ID, INTERMEDIATE_STRATEGY_ID, LEGACY_STRATEGY_ID}
     ):
         raise PaperCycleError("Paper-state schema/account/strategy mismatch; refusing to overwrite state")
     if set(state.get("paths", {})) != {"equal", "inverse_vol"}:
@@ -941,7 +942,7 @@ def _build_reports(
         "",
         "## Strategy",
         "",
-        "60 completed weekly returns; long only the highest ordinary-return Sortino rank and short only the lowest ordinary-return Sortino rank; exactly one USDT perpetual per side. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. Equal exposure is 1.0x NAV long plus 1.0x NAV short. The inverse-volatility pair is weighted across both selected assets using inverse 30-week volatility, normalized to 2.0x gross, then multiplied by a common scalar to match the equal path's trailing 60-week return volatility. Funding is realized cash flow only.",
+        "Use 60 weekly price-return observations and the complete observed funding settlements mapped to those same weeks. Long total return = price return minus funding; short total return = negative price return plus funding. Calculate separate zero-target annualized Sortino scores for each side, then select the highest-scoring long and highest-scoring short; exactly one USDT perpetual per side. Funding is part of selection and is also accounted for as realized cash flow on held positions. The weekly decision is taken only by the first scheduled five-minute workflow after a completed MEXC Week1 candle. The inverse-volatility pair uses side-specific funding-adjusted 30-week volatility and is scaled to match the equal path's trailing 60-week total-return volatility.",
         "",
         "## Portfolio paths",
         "",
@@ -990,7 +991,7 @@ def _build_reports(
     if state.get("previous_strategy_id") and not state.get("last_decision"):
         lines += [
             "",
-            "**Strategy transition:** the prior daily multi-contract book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; the old positions are then closed with fresh marks and observed funding before the new two-contract book is opened.",
+            "**Strategy transition:** the prior book remains open until the first scheduled workflow after a completed weekly close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the funding-adjusted two-contract book is opened.",
         ]
     if breadth:
         lines += [
@@ -1040,7 +1041,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Weekly holdings change only on the first scheduled five-minute workflow after each completed MEXC Week1 candle; other workflow events mark the open book but do not trade. Funding uses observed MEXC settlement events and an entry-notional proxy; settlements are reconciled at the next weekly close, so intraperiod snapshots can temporarily lag funding recognition. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Weekly holdings change only on the first scheduled five-minute workflow after each completed MEXC Week1 candle; other workflow events mark the open book but do not trade. Historical selection uses complete observed funding settlements across the 60 weekly close-to-close return intervals. Funding is converted to a return contribution using the cumulative settlement rates as a constant-notional proxy: positive rates reduce long returns and increase short returns, while negative rates reverse the effect. Forward funding cash flow on held positions is reconciled separately using the entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
@@ -1085,16 +1086,21 @@ def run_cycle(
     if server_ms <= 0:
         raise PaperCycleError("Invalid MEXC server clock")
 
-    # Preserve the old book and its complete P&L ledger. It is retired at the first
-    # scheduled post-close weekly rebalance, never by a code-push/manual validation run.
-    if state.get("strategy_id") == LEGACY_STRATEGY_ID:
-        state["previous_strategy_id"] = LEGACY_STRATEGY_ID
+    # Preserve the old book and full P&L ledger until the first scheduled weekly
+    # execution. Both the original daily strategy and the intermediate price-only
+    # weekly strategy migrate to the funding-aware v3 selection contract.
+    if state.get("strategy_id") in {LEGACY_STRATEGY_ID, INTERMEDIATE_STRATEGY_ID}:
+        state["previous_strategy_id"] = state.get("strategy_id")
         state["strategy_id"] = STRATEGY_ID
         state["strategy_migration_time_utc"] = utc_string(server_ms)
-        state["last_legacy_daily_decision"] = state.get("last_decision")
-        state["legacy_daily_breadth"] = state.get("latest_breadth")
+        state["last_previous_strategy_decision"] = state.get("last_decision")
+        state["previous_strategy_breadth"] = state.get("latest_breadth")
         state["last_decision"] = None
         state["latest_breadth"] = None
+        # Force the funding-aware strategy to evaluate the latest completed week.
+        # This is safe on push/manual events because only event_name="schedule"
+        # is allowed to perform a weekly rebalance.
+        state["last_processed_week_ms"] = 0
     state.setdefault("last_processed_week_ms", 0)
     if state.get("last_decision") and not state.get("activation_timestamp_source"):
         first_execution_ms = int(state["last_decision"]["execution_time_ms"])
@@ -1639,7 +1645,7 @@ def _run_weekly_decision(
         "status": "FLAT_CONSTRUCTION_FAILURE" if construction_error else "PORTFOLIO_OPENED",
     }
     _save_event(events_path, {
-        "event_id": "weekly-decision:" + str(decision_time_ms),
+        "event_id": "weekly-decision:" + STRATEGY_ID + ":" + str(decision_time_ms),
         "event_type": "WEEKLY_DECISION",
         "timestamp_ms": execution_time_ms,
         "timestamp_utc": utc_string(execution_time_ms),
