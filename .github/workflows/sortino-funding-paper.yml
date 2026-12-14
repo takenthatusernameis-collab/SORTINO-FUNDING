@@ -1,5 +1,5 @@
 name: "SORTINO FUNDING — MEXC FORWARD PAPER ONLY"
-run-name: "Sortino Funding paper cycle — \${{ github.event_name }} — run #\${{ github.run_number }}"
+run-name: "Sortino Funding paper cycle — ${{ github.event_name }} — run #${{ github.run_number }}"
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -58,11 +58,12 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          mkdir -p ../market-data/data/reports
+          mkdir -p "$RUNNER_TEMP"
           set -o pipefail
           python scripts/paper_cycle.py --market-data-dir ../market-data --paper-state-dir ../paper-state --report-dir . \
-            | tee ../market-data/data/reports/workflow-last-run.log
+            | tee "$RUNNER_TEMP/workflow-last-run.log"
       - name: Persist public MEXC data and coverage diagnostics
+        id: persist_data
         if: always()
         working-directory: market-data
         shell: bash
@@ -77,7 +78,8 @@ jobs:
             fi
           fi
       - name: Persist paper account, portfolio snapshots and append-only events
-        if: always() && steps.cycle.outcome == 'success'
+        id: persist_state
+        if: always() && steps.cycle.outcome == 'success' && steps.persist_data.outcome == 'success'
         working-directory: paper-state
         shell: bash
         run: |
@@ -89,20 +91,24 @@ jobs:
             git push origin HEAD:paper-state
           fi
       - name: Publish readable paper status and equity curves to main
-        if: always() && steps.cycle.outcome == 'success'
+        if: always() && steps.cycle.outcome == 'success' && steps.persist_data.outcome == 'success' && steps.persist_state.outcome == 'success'
         working-directory: strategy
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PAPER_STATUS.md PAPER_TRADE_JOURNAL.md PAPER_CYCLE_RESULT.json equal_exposure_equity_curve.svg inverse_volatility_equity_curve.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Refresh Sortino Funding forward paper status [skip ci]"
           for attempt in 1 2 3; do
-            git fetch origin main
-            git checkout -B main origin/main
-            git add PAPER_STATUS.md PAPER_TRADE_JOURNAL.md PAPER_CYCLE_RESULT.json equal_exposure_equity_curve.svg inverse_volatility_equity_curve.svg
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Refresh Sortino Funding forward paper status [skip ci]"
             if git push origin HEAD:main; then exit 0; fi
-            echo "Concurrent main update; retrying."
+            echo "Concurrent main update; rebasing the status commit."
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Status commit conflicts with a concurrent main update."
+              exit 1
+            fi
           done
           echo "Unable to publish status after three attempts."
           exit 1
@@ -110,7 +116,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sortino-funding-paper-\${{ github.run_id }}
+          name: sortino-funding-paper-${{ github.run_id }}
           path: |
             strategy/PAPER_STATUS.md
             strategy/PAPER_TRADE_JOURNAL.md
@@ -118,7 +124,7 @@ jobs:
             strategy/equal_exposure_equity_curve.svg
             strategy/inverse_volatility_equity_curve.svg
             market-data/data/coverage/
-            market-data/data/reports/
+            ${{ runner.temp }}/workflow-last-run.log
             paper-state/paper_state.json
             paper-state/events.jsonl
             paper-state/snapshots.csv

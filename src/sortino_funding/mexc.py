@@ -50,7 +50,9 @@ def _rows(payload: Any) -> list[dict[str, Any]]:
         raise MEXCAPIError("MEXC response is not a JSON object")
     value = payload.get("data")
     if isinstance(value, list):
-        return [row for row in value if isinstance(row, dict)]
+        if any(not isinstance(row, dict) for row in value):
+            raise MEXCAPIError("MEXC response contains a malformed record; refusing partial data")
+        return value
     if isinstance(value, dict):
         return [value]
     return []
@@ -82,7 +84,7 @@ class MEXCPublicClient:
         self,
         *,
         timeout_seconds: float = 15.0,
-        minimum_interval_seconds: float = 0.12,
+        minimum_interval_seconds: float = 0.25,
         retries: int = 3,
         transport: Any = None,
         sleeper: Any = time.sleep,
@@ -167,36 +169,51 @@ class MEXCPublicClient:
         return _integer(payload.get("data"), "server_time_ms", 1)
 
     def instruments(self) -> list[dict[str, Any]]:
-        """Return all active cross-margin USDT-settled perpetuals, all categories."""
+        """Return the full active cross-margin USDT-settled perpetual set, all categories."""
         raw = _rows(self._request("/api/v1/contract/detail"))
         if not raw:
             raise MEXCAPIError("MEXC contract catalogue is empty")
         output = []
         for row in raw:
+            # Malformed eligibility metadata means we cannot prove universe completeness.
             try:
-                if _integer(row.get("futureType"), "futureType") != 1:
-                    continue
-                if _integer(row.get("positionOpenType"), "positionOpenType") not in {2, 3}:
-                    continue
-                if _integer(row.get("state"), "state") != 0 or row.get("apiAllowed") is False:
-                    continue
-                symbol = str(row.get("symbol") or "").strip()
-                if not symbol or re.fullmatch(r"[A-Za-z0-9_-]{1,80}", symbol) is None:
-                    continue
-                if str(row.get("quoteCoin") or "").upper() != "USDT":
-                    continue
-                if str(row.get("settleCoin") or "").upper() != "USDT":
-                    continue
+                future_type = _integer(row.get("futureType"), "futureType")
+            except MEXCAPIError as exc:
+                raise MEXCAPIError("Malformed future type in contract catalogue") from exc
+            if future_type != 1:
+                continue
+            try:
+                open_type = _integer(row.get("positionOpenType"), "positionOpenType")
+            except MEXCAPIError as exc:
+                raise MEXCAPIError("Malformed position-open type for linear future") from exc
+            if open_type not in {2, 3}:
+                continue
+            try:
+                state = _integer(row.get("state"), "state")
+            except MEXCAPIError as exc:
+                raise MEXCAPIError("Malformed state for cross-margin linear future") from exc
+            if state != 0 or row.get("apiAllowed") is False:
+                continue
+            quote = str(row.get("quoteCoin") or "").upper()
+            settlement = str(row.get("settleCoin") or "").upper()
+            if not quote or not settlement:
+                raise MEXCAPIError("Missing quote or settlement currency for active cross-margin future")
+            if quote != "USDT" or settlement != "USDT":
+                continue
+            symbol = str(row.get("symbol") or "").strip()
+            if not symbol or re.fullmatch(r"[A-Za-z0-9_-]{1,80}", symbol) is None:
+                raise MEXCAPIError("Eligible USDT perpetual has an invalid symbol; refusing partial universe")
+            try:
                 fee_value = row.get("takerFeeRate")
                 fee_value = 0.0008 if fee_value in (None, "") else float(fee_value)
                 if not math.isfinite(fee_value) or fee_value < 0:
-                    continue
-                output.append({
+                    raise MEXCAPIError("Invalid taker fee metadata for " + symbol)
+                instrument = {
                     "instrument_id": _integer(row.get("id", row.get("contractId")), "instrument_id", 1),
                     "symbol": symbol,
                     "base_asset": str(row.get("baseCoin") or ""),
-                    "quote_asset": str(row.get("quoteCoin") or ""),
-                    "settlement_asset": str(row.get("settleCoin") or ""),
+                    "quote_asset": quote,
+                    "settlement_asset": settlement,
                     "category": str(row.get("underlyingType") or row.get("category") or "unclassified"),
                     "category_labels": row.get("conceptPlate") or [],
                     "display_name": row.get("displayNameEn"),
@@ -204,9 +221,10 @@ class MEXCPublicClient:
                     "taker_fee_rate": str(fee_value),
                     "create_time_ms": row.get("createTime"),
                     "opening_time_ms": row.get("openingTime"),
-                })
-            except (TypeError, ValueError, MEXCAPIError):
-                continue
+                }
+            except (TypeError, ValueError, MEXCAPIError) as exc:
+                raise MEXCAPIError("Malformed metadata for eligible USDT perpetual " + symbol) from exc
+            output.append(instrument)
         symbols = [item["symbol"] for item in output]
         if len(set(symbols)) != len(symbols):
             raise MEXCAPIError("MEXC catalogue contains duplicate eligible symbols")
@@ -280,14 +298,18 @@ class MEXCPublicClient:
                 stamp = _integer(arrays["time"][index], "kline.time", 1) * 1_000
                 if not start_timestamp_ms <= stamp < end_timestamp_ms:
                     continue
+                volume = float(arrays["vol"][index])
+                turnover = float(arrays["amount"][index])
+                if not math.isfinite(volume) or volume < 0 or not math.isfinite(turnover) or turnover < 0:
+                    raise MEXCAPIError("Invalid kline volume or turnover for " + symbol)
                 output[stamp] = {
                     "timestamp_ms": stamp,
                     "open": _positive_number(arrays["open"][index], "kline.open"),
                     "high": _positive_number(arrays["high"][index], "kline.high"),
                     "low": _positive_number(arrays["low"][index], "kline.low"),
                     "close": _positive_number(arrays["close"][index], "kline.close"),
-                    "volume_contracts": float(arrays["vol"][index]),
-                    "turnover_quote": float(arrays["amount"][index]),
+                    "volume_contracts": volume,
+                    "turnover_quote": turnover,
                 }
             next_cursor = segment_end
             if count >= MAX_KLINE_ROWS:

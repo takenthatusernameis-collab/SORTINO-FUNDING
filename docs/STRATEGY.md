@@ -14,17 +14,18 @@ Source: QFR preregistration and historical Sortino/funding carry study dated 202
 
 ## Portfolio paths
 
-- Primary: 1.0x NAV long and 1.0x NAV short, equal notional within each leg, 2.0x gross, daily close-to-close rebalance.
+- Primary: 1.0x NAV long and 1.0x NAV short, equal notional within each leg, 2.0x gross, one rebalance per newly completed daily signal. Execution occurs at fresh current public marks at the actual run time; execution time and delay from the signal boundary are recorded.
 - Alternative shadow path: inverse 30-day realized-volatility weights normalized separately per leg, then multiply both legs by a common scalar so the trailing 60-day basket volatility matches the equal-weight basket volatility. The alternative uses exactly the same long/short selection and decision timestamps. It is an analysis path, not separate exchange orders.
 - If any selected asset has zero/undefined 30-day volatility or either basket has zero realized volatility, the inverse-volatility alternative is unavailable for that decision; the equal-weight strategy still runs.
 - Initial simulated NAV is 100 USDT per path. Capital is not shared between paths.
 
 ## Returns, funding and costs
 
-- Price P&L is side_sign * base_quantity * (exit_close - entry_close), where long sign is +1 and short sign is -1.
-- Funding history is retrieved only for symbols actually held. Include only observed MEXC settlement timestamps strictly inside (entry_time, exit_time). Events at either boundary are excluded.
+- After signal formation, the forward book closes and opens at fresh current MEXC fair/mark prices, never at the earlier daily candle close. The actual execution timestamp is taken from the MEXC server clock after the execution ticker refresh. The signal boundary, actual execution time and execution delay are logged separately to avoid backdating when GitHub Actions starts late.
+- Price P&L is side_sign * base_quantity * (exit_mark - entry_mark), where long sign is +1 and short sign is -1.
+- Funding history is retrieved only for symbols actually held. Include only observed MEXC settlement timestamps strictly inside (actual_entry_time, actual_exit_time). Events at either boundary are excluded.
 - Funding cash flow uses -side_sign * entry_notional * funding_rate. Positive rates debit longs and credit shorts, while negative rates reverse the payment. Funding is never used in ranking or predicted.
-- Funding history pagination must complete. An API error or malformed/incomplete response blocks a close/rebalance; it is never interpreted as zero funding.
+- Funding history pagination must complete. An API error or malformed/incomplete response blocks a close/rebalance; it is never interpreted as zero funding. Settled cash flows are reconciled at the next daily rebalance, so five-minute marks can temporarily omit a funding event until reconciliation.
 - The notional used in funding is the entry-notional proxy from the historical preregistration. The actual MEXC funding formula uses position value at settlement; without synchronized settlement-time mark/fair prices, the forward simulator must not claim exact funding P&L.
 - Estimated trading cost is charged on each entry and exit notional: 8 bp fee plus a base 5 bp slippage per traded side. Report net NAV sensitivities at 0, 2.5, 5 and 10 bp slippage, always adding the 8 bp fee.
 - No historical fees, spreads, fills, market impact, depth, funding-notional-at-settlement or lot-size feasibility are fabricated.
@@ -35,9 +36,9 @@ The paper clock starts when the first scheduled workflow cycle completes success
 
 ## Failure behavior
 
-- Data refresh is resumable and instrument-specific. Missing or nonconsecutive history makes only that instrument signal-unready, with a reason recorded.
+- Data refresh is resumable and instrument-specific. Missing or nonconsecutive history makes only that instrument signal-unready, with a reason recorded. Any candle API request error blocks ranking on a partial current-universe response; diagnostics are still persisted.
 - If fewer than 100 names are ready, the run fails without advancing the daily watermark. The next five-minute poll retries.
-- If an existing position cannot be marked or closed from current public market data, no synthetic mark or close is created.
+- If an existing or newly selected position lacks a fresh public ticker at the actual execution point, the entire daily rebalance is blocked; no stale candle close or synthetic price is used. A late scheduled run uses the actual fresh mark and records latency, not a backdated entry.
 - Funding pagination failure blocks the financial state update; the state branch is only committed after a successful complete cycle.
 - A successfully processed overlap date closes old positions and opens no replacements. No candidate substitutions.
 - Daily watermarks prevent duplicate decisions. Event IDs prevent duplicate journal append. GitHub Actions concurrency prevents concurrent writers.

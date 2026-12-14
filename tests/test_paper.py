@@ -143,9 +143,17 @@ class FundingAndStateTests(unittest.TestCase):
         self.assertFalse(complete)
         self.assertIn("MISSING_TICKER", reason)
         ticker = {"ABC_USDT": {"timestamp_ms": 1, "mark_price": 11.0}}
-        complete, reason, _ = _mark_paths(state, ticker, 10_000)
+        complete, reason, _ = _mark_paths(state, ticker, 600_000)
         self.assertFalse(complete)
         self.assertIn("STALE_TICKER", reason)
+
+    def test_corrupt_event_journal_blocks_resume(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "events.jsonl"
+            path.write_text('{"event_type":"BROKEN"}\\n', encoding="utf-8")
+            from sortino_funding.paper import PaperCycleError
+            with self.assertRaisesRegex(PaperCycleError, "integrity failure"):
+                _load_seen_events(path)
 
 
 class InverseVolatilityTests(unittest.TestCase):
@@ -176,6 +184,126 @@ class InverseVolatilityTests(unittest.TestCase):
         self.assertIsNone(short_w)
         self.assertIsNone(scale)
         self.assertIn("zero/undefined", reason)
+
+
+
+class ForwardCycleIntegrationTests(unittest.TestCase):
+    def test_first_cycle_opens_once_and_next_poll_only_marks(self):
+        import json
+        from sortino_funding.paper import run_cycle
+
+        latest_bar = (1_800_000_000_000 // DAY_MS) * DAY_MS
+        now = latest_bar + DAY_MS + 2_000
+        start = latest_bar - 60 * DAY_MS
+        series = {}
+        instruments = []
+        for index in range(100):
+            symbol = f"S{index:03d}_USDT"
+            prices = [100.0]
+            for day in range(60):
+                if index < 30:
+                    daily_return = 0.001 + 0.0001 * math.sin(day / 4.0)
+                elif index >= 70:
+                    daily_return = -0.001 + 0.0001 * math.sin((day + 3.0) / 4.0)
+                else:
+                    daily_return = 0.0005 if day % 2 == 0 else -0.0004
+                prices.append(prices[-1] * (1.0 + daily_return))
+            rows = [
+                {
+                    "timestamp_ms": start + day * DAY_MS,
+                    "open": close, "high": close * 1.001, "low": close * 0.999,
+                    "close": close, "volume_contracts": 1.0, "turnover_quote": close,
+                }
+                for day, close in enumerate(prices)
+            ]
+            series[symbol] = rows
+            instruments.append({
+                "symbol": symbol, "instrument_id": index + 1,
+                "create_time_ms": None, "opening_time_ms": None,
+                "category": "unclassified",
+            })
+
+        class FakeClient:
+            def __init__(self):
+                self.now = now
+                self.instrument_calls = 0
+                self.candle_calls = 0
+                self.ticker_calls = 0
+
+            def server_time_ms(self):
+                return self.now
+
+            def instruments(self):
+                self.instrument_calls += 1
+                return instruments
+
+            def candles(self, symbol, *, start_timestamp_ms, end_timestamp_ms, interval="Day1"):
+                self.candle_calls += 1
+                return [
+                    row for row in series[symbol]
+                    if start_timestamp_ms <= row["timestamp_ms"] < end_timestamp_ms
+                ]
+
+            def funding_history(self, symbol, *, start_timestamp_ms, end_timestamp_ms):
+                return []
+
+            def tickers(self):
+                self.ticker_calls += 1
+                return {
+                    symbol: {
+                        "symbol": symbol, "timestamp_ms": self.now,
+                        "mark_price": rows[-1]["close"] * 1.01, "last_price": rows[-1]["close"] * 1.01,
+                    }
+                    for symbol, rows in series.items()
+                }
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            market = root / "market-data"
+            state_dir = root / "paper-state"
+            reports = root / "reports"
+            client = FakeClient()
+            first = run_cycle(
+                market_data_dir=market, paper_state_dir=state_dir,
+                report_dir=reports, client=client,
+            )
+            state = json.loads((state_dir / "paper_state.json").read_text())
+            self.assertEqual(first["status"], "DAILY_DECISION_COMPLETE")
+            self.assertEqual(state["last_processed_bar_ms"], latest_bar + DAY_MS)
+            self.assertEqual(len(state["paths"]["equal"]["positions"]), 60)
+            self.assertEqual(len(state["paths"]["inverse_vol"]["positions"]), 60)
+            self.assertAlmostEqual(state["paths"]["inverse_vol"]["risk_match_multiplier"], 1.0, places=6)
+            self.assertEqual(state["paths"]["equal"]["positions"][0]["entry_time_ms"], now)
+            self.assertEqual(state["paths"]["inverse_vol"]["positions"][0]["entry_time_ms"], now)
+            first_position = state["paths"]["equal"]["positions"][0]
+            self.assertAlmostEqual(first_position["entry_price"], series[first_position["symbol"]][-1]["close"] * 1.01)
+            self.assertEqual(state["last_decision"]["execution_time_ms"], now)
+            self.assertGreater(state["last_decision"]["execution_time_ms"], state["last_decision"]["decision_time_ms"])
+            self.assertEqual(state["latest_breadth"]["long_symbols"], [f"S{i:03d}_USDT" for i in range(30)])
+            self.assertEqual(state["latest_breadth"]["short_symbols"], [f"S{i:03d}_USDT" for i in range(70, 100)])
+            event_count = len((state_dir / "events.jsonl").read_text().splitlines())
+            self.assertEqual(event_count, 121)
+            self.assertTrue((market / "data" / "signals" / f"signal-{latest_bar + DAY_MS}.csv").exists())
+            manifest = json.loads((market / "data" / "universe" / "latest_manifest.json").read_text())
+            self.assertEqual(manifest["execution_time_utc"], state["last_decision"]["execution_time_utc"])
+            self.assertIn("signal_snapshot_sha256", manifest)
+
+            client.now += 300_000
+            second = run_cycle(
+                market_data_dir=market, paper_state_dir=state_dir,
+                report_dir=reports, client=client,
+            )
+            state_after = json.loads((state_dir / "paper_state.json").read_text())
+            self.assertEqual(second["status"], "SNAPSHOT_ONLY")
+            self.assertEqual(client.instrument_calls, 1)
+            self.assertEqual(state_after["last_processed_bar_ms"], latest_bar + DAY_MS)
+            self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 60)
+            self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 60)
+            self.assertEqual(len((state_dir / "events.jsonl").read_text().splitlines()), event_count)
+            self.assertEqual(state_after["snapshot_count"], 2)
+            self.assertTrue((reports / "PAPER_STATUS.md").exists())
+            self.assertTrue((reports / "equal_exposure_equity_curve.svg").exists())
+            self.assertTrue((reports / "inverse_volatility_equity_curve.svg").exists())
 
 
 if __name__ == "__main__":

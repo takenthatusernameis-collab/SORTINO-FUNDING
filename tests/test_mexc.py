@@ -102,6 +102,23 @@ class MEXCPublicClientTests(unittest.TestCase):
         with self.assertRaisesRegex(MEXCAPIError, "limit reached"):
             client.funding_history("ABC_USDT", start_timestamp_ms=100, end_timestamp_ms=300, page_size=2, max_pages=1)
 
+    def test_malformed_eligible_contract_metadata_fails_closed(self):
+        client = self.make_client(lambda path, params: {
+            "success": True, "code": 0,
+            "data": [contract("BROKEN_USDT", contractSize=None)],
+        })
+        with self.assertRaisesRegex(MEXCAPIError, "Malformed metadata for eligible"):
+            client.instruments()
+
+    def test_malformed_cross_margin_eligibility_fails_closed(self):
+        bad = contract("BROKEN_USDT")
+        bad.pop("state")
+        client = self.make_client(lambda path, params: {
+            "success": True, "code": 0, "data": [bad],
+        })
+        with self.assertRaisesRegex(MEXCAPIError, "Malformed state"):
+            client.instruments()
+
 
 if __name__ == "__main__":
     unittest.main()
