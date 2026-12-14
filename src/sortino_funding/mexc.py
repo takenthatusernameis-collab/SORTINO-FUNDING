@@ -324,13 +324,14 @@ class MEXCPublicClient:
         self, symbol: str, *, start_timestamp_ms: int, end_timestamp_ms: int,
         page_size: int = MAX_FUNDING_PAGE_SIZE, max_pages: int = 100
     ) -> list[dict[str, Any]]:
-        """Return observed settlement records strictly within the requested interval."""
+        """Return complete observed settlements in (start, end], failing on partial pages."""
         if not symbol or start_timestamp_ms < 0 or end_timestamp_ms <= start_timestamp_ms:
             raise ValueError("Invalid funding history window")
         if not 1 <= page_size <= MAX_FUNDING_PAGE_SIZE or max_pages < 1:
             raise ValueError("Invalid funding pagination settings")
         output: dict[int, dict[str, Any]] = {}
         pagination_complete = False
+        previous_page_oldest: int | None = None
         for page_num in range(1, max_pages + 1):
             payload = self._request(
                 "/api/v1/contract/funding_rate/history",
@@ -339,28 +340,59 @@ class MEXCPublicClient:
             data = payload.get("data")
             if not isinstance(data, dict) or not isinstance(data.get("resultList"), list):
                 raise MEXCAPIError("Malformed funding history response for " + symbol)
-            records = [row for row in data["resultList"] if isinstance(row, dict)]
+            raw_records = data["resultList"]
+            if any(not isinstance(row, dict) for row in raw_records):
+                raise MEXCAPIError("Funding history contains a malformed record for " + symbol)
+            records = raw_records
+            total_pages = None
+            if data.get("totalPage") not in (None, ""):
+                total_pages = _integer(data["totalPage"], "funding.totalPage")
+            if data.get("currentPage") not in (None, ""):
+                current_page = _integer(data["currentPage"], "funding.currentPage", 1)
+                if current_page != page_num:
+                    raise MEXCAPIError("Funding history page index mismatch for " + symbol)
+            if total_pages is not None and page_num > total_pages:
+                raise MEXCAPIError("Funding history returned a page beyond totalPage for " + symbol)
             if not records:
+                if total_pages is not None and page_num < total_pages:
+                    raise MEXCAPIError("Funding history page unexpectedly empty before totalPage for " + symbol)
                 pagination_complete = True
                 break
             stamps = []
             for row in records:
                 stamp = _integer(row.get("settleTime"), "funding.settleTime", 1)
-                rate = float(row.get("fundingRate"))
+                try:
+                    rate = float(row.get("fundingRate"))
+                except (TypeError, ValueError) as exc:
+                    raise MEXCAPIError("Invalid funding rate for " + symbol) from exc
                 if not math.isfinite(rate):
                     raise MEXCAPIError("Non-finite funding rate for " + symbol)
                 stamps.append(stamp)
-                if start_timestamp_ms < stamp < end_timestamp_ms:
+                if start_timestamp_ms < stamp <= end_timestamp_ms:
                     output[stamp] = {
                         "symbol": symbol,
                         "timestamp_ms": stamp,
                         "funding_rate": rate,
                         "collect_cycle": row.get("collectCycle"),
                     }
+            if stamps != sorted(stamps, reverse=True) or len(set(stamps)) != len(stamps):
+                raise MEXCAPIError("Funding page is not strictly newest-first for " + symbol)
             oldest = min(stamps)
-            if oldest <= start_timestamp_ms or len(records) < page_size:
+            if previous_page_oldest is not None and max(stamps) >= previous_page_oldest:
+                raise MEXCAPIError("Funding pagination contains overlapping or out-of-order pages for " + symbol)
+            if oldest <= start_timestamp_ms:
                 pagination_complete = True
                 break
+            if total_pages is not None:
+                if page_num >= total_pages:
+                    pagination_complete = True
+                    break
+                if len(records) < page_size:
+                    raise MEXCAPIError("Funding page is shorter than page_size before totalPage for " + symbol)
+            elif len(records) < page_size:
+                pagination_complete = True
+                break
+            previous_page_oldest = oldest
             if page_num == max_pages:
                 raise MEXCAPIError("Funding pagination limit reached for " + symbol)
         if not pagination_complete:
