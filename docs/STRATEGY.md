@@ -32,31 +32,51 @@ S_i=sqrt{365},
 
 ## 3. Funding-direction eligibility filter
 
-At the actual daily execution attempt, obtain one fresh bulk MEXC contract-ticker snapshot. The current funding rate is used only to decide which side a contract may enter:
+For candidates encountered in Sortino rank order, query the public per-contract MEXC funding endpoint. This endpoint provides the current `fundingRate`, `collectCycle` in hours, `nextSettleTime`, and the funding snapshot timestamp. A failure to retrieve a candidate's funding metadata blocks the decision instead of skipping an unknown higher-ranked candidate.
 
 | Candidate pool | Strict condition | Funding direction |
 |---|---:|---|
 | Long-eligible | Current funding rate < 0 | Shorts pay longs; a long can receive funding |
 | Short-eligible | Current funding rate > 0 | Longs pay shorts; a short can receive funding |
-| Ineligible | Rate = 0, missing, invalid or stale | No funding direction advantage can be established |
+| Ineligible | Zero, wrong sign, missing/invalid/stale data, or insufficient projected carry | No qualifying expected funding advantage |
 
-The contract's next settlement timestamp must satisfy both conditions:
+### Economic funding hurdle
 
-1. It is later than the actual execution timestamp plus a 15-second safety window, reflecting MEXC's documented settlement-processing delay.
-2. It is no later than the next daily decision boundary, so the selected position is expected to encounter a funding settlement within its planned daily holding interval.
+The existing base cost assumption is 8 bp fee plus 5 bp slippage on each entry and exit. Estimated full round-trip friction per position is:
+[
+C_{RT}=2(8+5)=26\text{ bp}.
+]
+The strategy requires at least 1.5x that amount in projected carry:
+[
+F_{min}=1.5C_{RT}=39\text{ bp per daily holding window}.
+]
 
-Ticker timestamp age must be between -30 seconds and 5 minutes. A missing or stale ticker, missing rate, or missing next-settlement time does not become a zero rate; it makes the contract ineligible and is recorded with a reason.
+For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through 15 seconds before the next daily decision boundary. If the first settlement is more than 15 seconds after actual entry, the count is:
+[
+N_i=1+\left\lfloor\frac{T_{next}-t_{settle,i}}{cycle_i}\right\rfloor,
+]
+where `cycle_i` is `collectCycle` converted to milliseconds and (T_{next}) is the next daily decision boundary minus the 15-second exit safety buffer.
+
+Projected funding return is:
+[
+F_i=|fundingRate_i|N_i.
+]
+A candidate is eligible only if it has the correct funding sign and (F_i\ge39\text{ bp}). Thus an 8-hour contract with three remaining settlements needs approximately 13 bp per settlement; a 4-hour contract with six settlements needs approximately 6.5 bp per settlement.
+
+The projected carry calculation assumes the current rate remains unchanged across all remaining cycles. It is a cost-coverage screening scenario, not a forecast or guaranteed payment. Future rates can change before each settlement. Actual settlement P&L is still recorded separately from observed funding history.
 
 ### Selection order
 
-1. Form the long-eligible set from signal-ready contracts with negative current funding and a qualifying next settlement.
-2. Select exactly one long: the highest ordinary price-return Sortino within that set; symbol ascending breaks exact ties.
-3. Form the short-eligible set from signal-ready contracts with positive current funding and a qualifying next settlement.
-4. Select exactly one short: the lowest ordinary price-return Sortino within that set; symbol ascending breaks exact ties.
-5. Funding magnitude is not a rank key, score adjustment or separate signal. The only funding-based candidate discrimination is the sign and next-settlement eligibility rule.
-6. Both sides must have at least one candidate. If either side is empty, the current daily attempt fails closed, leaves the existing book untouched and does not consume the daily watermark; the next scheduled five-minute poll retries the same daily decision.
+1. Rank all signal-ready contracts by ordinary price-return Sortino: descending for the long scan, ascending for the short scan.
+2. Scan long candidates from highest Sortino downward. Select the first contract with negative funding and projected daily carry at or above 39 bp.
+3. Scan short candidates from lowest Sortino upward. Select the first contract with positive funding and projected daily carry at or above 39 bp.
+4. Break exact Sortino ties by ascending symbol. Funding magnitude is a minimum eligibility hurdle, not a rank key.
+5. The selector stops after finding one qualifying contract per side. Lower-ranked unexamined candidates are explicitly marked as not checked; reports must not present them as proven funding-ineligible.
+6. If either side has no qualifying candidate, or any funding endpoint request needed to establish the rank scan fails, the attempt fails closed, leaves the existing book untouched and does not consume the daily watermark. The next scheduled five-minute poll retries the same daily decision.
 
-**Interpretation:** Funding sign is a market-implied payment direction and a proxy for which side is paying at the snapshot time. It is not a literal measurement of short interest, open interest or the number of short contracts. A current funding rate is dynamic and may change before settlement; eligibility does not guarantee that the selected position will receive funding at the settlement.
+Ticker marks for execution are still obtained from the bulk ticker endpoint separately from the per-contract funding metadata.
+
+**Interpretation:** Funding sign is a market-implied payment direction and a proxy for which side is paying at the snapshot time. It is not a literal measurement of short interest, open interest or the number of short contracts.
 
 ## 4. Daily schedule and execution
 
@@ -73,7 +93,7 @@ Ticker timestamp age must be between -30 seconds and 5 minutes. A missing or sta
 
 - One long at 1.0x NAV and one short at 1.0x NAV.
 - Gross target exposure 2.0x NAV; capital is not shared with the alternative path.
-- If no funding-eligible asset exists on either side, retain the prior book and retry on the next scheduled poll; do not silently substitute an ineligible asset.
+- If no asset on either side clears the 39 bp projected daily carry hurdle, retain the prior book and retry on the next scheduled poll; do not silently substitute a below-hurdle asset.
 
 ### Risk-matched inverse-volatility alternative
 
@@ -85,7 +105,7 @@ Ticker timestamp age must be between -30 seconds and 5 minutes. A missing or sta
 
 ### Trading costs and funding P&L
 
-- Fees and slippage are execution/accounting costs, not historical Sortino inputs.
+- Fees and slippage are execution/accounting costs, not historical Sortino inputs. The projected funding hurdle uses the same base fee/slippage assumption and requires 1.5x round-trip cost coverage.
 - Charge the existing paper assumption of an 8 bp fee plus 5 bp base slippage on each entry and exit notional. Publish NAV sensitivity at 0, 2.5, 5 and 10 bp slippage, always including the 8 bp fee.
 - At position close, fetch complete observed MEXC funding history for the held contract only. Include settlement timestamps strictly inside the actual holding interval ((t_{entry},t_{exit})).
 - Cash-flow proxy:
@@ -95,7 +115,7 @@ Ticker timestamp age must be between -30 seconds and 5 minutes. A missing or sta
   ]
   where side sign is +1 for long and -1 for short. Positive rates debit longs and credit shorts; negative rates reverse the transfer.
 - The entry-notional proxy is approximate. MEXC's funding formula is based on position value at settlement and the settlement-time fair price; the paper simulator does not claim exact settlement notional without those marks.
-- Pagination must complete. An API error, malformed record, inconsistent page or pagination limit blocks the close/rebalance; it is never interpreted as zero funding.
+- Funding-history pagination for outgoing positions must complete. An API error, malformed record, inconsistent page or pagination limit blocks the close/rebalance; it is never interpreted as zero funding. Per-contract funding metadata lookups used in candidate scanning must also be complete; an API failure blocks the scan rather than skipping a possibly higher-ranked candidate.
 
 ## 6. Forward-only boundary and persistence
 
