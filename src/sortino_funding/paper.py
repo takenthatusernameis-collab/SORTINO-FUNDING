@@ -18,9 +18,10 @@ MIN_CANDIDATES = 100
 DAILY_ANNUALIZATION = 365
 FUNDING_SETTLEMENT_SAFETY_MS = 15_000
 LEGACY_STRATEGY_ID = "sortino60-long-top30-short-inverted-top30-v1"
-WEEKLY_INTERMEDIATE_STRATEGY_IDS = {
+PRIOR_STRATEGY_IDS = {
     "sortino60w-top-bull-bottom-bear-single-perpetual-risk-matched-v2",
     "sortino60w-funding-adjusted-side-sortino-single-perpetual-risk-matched-v3",
+    "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4",
 }
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
@@ -35,7 +36,7 @@ SNAPSHOT_FIELDS = (
     "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
 )
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
-STRATEGY_ID = "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4"
+STRATEGY_ID = "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5"
 
 
 class PaperCycleError(RuntimeError):
@@ -332,7 +333,7 @@ def _load_state(path: Path) -> dict[str, Any]:
     if (
         state.get("schema_version") != 1
         or state.get("account_id") != ACCOUNT_ID
-        or state.get("strategy_id") not in ({STRATEGY_ID, LEGACY_STRATEGY_ID} | WEEKLY_INTERMEDIATE_STRATEGY_IDS)
+        or state.get("strategy_id") not in ({STRATEGY_ID, LEGACY_STRATEGY_ID} | PRIOR_STRATEGY_IDS)
     ):
         raise PaperCycleError("Paper-state schema/account/strategy mismatch; refusing to overwrite state")
     if set(state.get("paths", {})) != {"equal", "inverse_vol"}:
@@ -1191,7 +1192,7 @@ def run_cycle(
     # Retain the prior paper book and ledger until the next eligible daily schedule.
     # This migrates the original daily multi-name book and both intermediate weekly
     # builds; push/manual events may update metadata but cannot perform a rebalance.
-    prior_strategy_ids = {LEGACY_STRATEGY_ID} | WEEKLY_INTERMEDIATE_STRATEGY_IDS
+    prior_strategy_ids = {LEGACY_STRATEGY_ID} | PRIOR_STRATEGY_IDS
     if state.get("strategy_id") in prior_strategy_ids:
         state["previous_strategy_id"] = state.get("strategy_id")
         state["strategy_id"] = STRATEGY_ID
