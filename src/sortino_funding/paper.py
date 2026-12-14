@@ -225,6 +225,26 @@ def _load_seen_events(path: Path) -> set[str]:
     return seen
 
 
+def _migrate_legacy_candle_layout(data_root: Path) -> int:
+    """Move first-activation candles from data/data/candles to canonical data/candles."""
+    legacy_dir = data_root / "data" / "candles"
+    if not legacy_dir.exists():
+        return 0
+    canonical_dir = data_root / "candles"
+    canonical_dir.mkdir(parents=True, exist_ok=True)
+    moved = 0
+    for legacy_path in sorted(legacy_dir.glob("*.csv")):
+        target = canonical_dir / legacy_path.name
+        if target.exists():
+            if target.read_bytes() != legacy_path.read_bytes():
+                raise PaperCycleError("Conflicting legacy and canonical candle history: " + legacy_path.name)
+            legacy_path.unlink()
+            continue
+        legacy_path.replace(target)
+        moved += 1
+    return moved
+
+
 def _history_path(data_root: Path, symbol: str) -> Path:
     """Return the canonical market-data candle path and migrate the first-run legacy layout."""
     filename = symbol.replace("/", "_") + ".csv"
@@ -722,11 +742,17 @@ def run_cycle(
     events_path = state_root / "events.jsonl"
     snapshots_path = state_root / "snapshots.csv"
     market_data.mkdir(parents=True, exist_ok=True)
+    _migrate_legacy_candle_layout(market_data)
     state_root.mkdir(parents=True, exist_ok=True)
     _ensure_snapshot_file(snapshots_path)
     client = client or MEXCPublicClient()
     state = _load_state(state_path)
     seen = _load_seen_events(events_path)
+    if state.get("last_decision") and not state.get("activation_timestamp_source"):
+        first_execution_ms = int(state["last_decision"]["execution_time_ms"])
+        state["activation_time_ms"] = first_execution_ms
+        state["activation_time_utc"] = utc_string(first_execution_ms)
+        state["activation_timestamp_source"] = "first paper execution"
 
     server_ms = client.server_time_ms()
     if server_ms <= 0:
@@ -948,6 +974,7 @@ def _run_daily_decision(
         # The forward clock starts at the first successful actual paper entry, not data-download start.
         state["activation_time_ms"] = execution_time_ms
         state["activation_time_utc"] = utc_string(execution_time_ms)
+        state["activation_timestamp_source"] = "first paper execution"
     execution_prices: dict[str, float] = {}
     for symbol in sorted(execution_symbols):
         ticker = execution_tickers.get(symbol)
