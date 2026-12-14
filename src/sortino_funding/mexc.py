@@ -232,6 +232,43 @@ class MEXCPublicClient:
             raise MEXCAPIError("No active cross-margin USDT-settled perpetuals were discovered")
         return sorted(output, key=lambda item: item["symbol"])
 
+    def funding_rate(self, symbol: str) -> dict[str, Any]:
+        """Fetch one contract's current funding rate and its settlement cycle metadata."""
+        if not symbol or re.fullmatch(r"[A-Za-z0-9_-]{1,80}", symbol) is None:
+            raise ValueError("Invalid MEXC funding-rate symbol")
+        rows = _rows(self._request("/api/v1/contract/funding_rate/" + symbol))
+        if len(rows) != 1:
+            raise MEXCAPIError("Missing or ambiguous current funding-rate response for " + symbol)
+        row = rows[0]
+        if str(row.get("symbol") or "").upper() != symbol.upper():
+            raise MEXCAPIError("Funding-rate response symbol mismatch for " + symbol)
+        try:
+            rate = float(row.get("fundingRate"))
+        except (TypeError, ValueError) as exc:
+            raise MEXCAPIError("Missing or invalid current funding rate for " + symbol) from exc
+        if not math.isfinite(rate):
+            raise MEXCAPIError("Non-finite current funding rate for " + symbol)
+        cycle_hours = _integer(row.get("collectCycle"), symbol + ".collectCycle", 1)
+        if cycle_hours > 24:
+            raise MEXCAPIError("Unsupported funding collection cycle for " + symbol)
+        return {
+            "symbol": symbol,
+            "funding_rate": rate,
+            "collect_cycle_hours": cycle_hours,
+            "next_funding_timestamp_ms": _integer(
+                row.get("nextSettleTime"), symbol + ".nextSettleTime", 1
+            ),
+            "timestamp_ms": _integer(row.get("timestamp"), symbol + ".timestamp", 1),
+            "max_funding_rate": (
+                None if row.get("maxFundingRate") in (None, "")
+                else float(row.get("maxFundingRate"))
+            ),
+            "min_funding_rate": (
+                None if row.get("minFundingRate") in (None, "")
+                else float(row.get("minFundingRate"))
+            ),
+        }
+
     def tickers(self) -> dict[str, dict[str, Any]]:
         """Fetch all tickers in one bulk public REST call; no per-symbol polling."""
         rows = _rows(self._request("/api/v1/contract/ticker"))
