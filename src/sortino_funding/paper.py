@@ -26,6 +26,7 @@ PRIOR_STRATEGY_IDS = {
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 FUNDING_EXIT_SAFETY_MS = 15_000
+FUNDING_REBALANCE_GRACE_MS = 5 * 60_000
 FUNDING_COST_COVERAGE_MULTIPLE = 1.5
 ROUND_TRIP_COST_RATE = 2.0 * (FEE_RATE + BASE_SLIPPAGE_RATE)
 MIN_PROJECTED_FUNDING_RETURN_RATE = ROUND_TRIP_COST_RATE * FUNDING_COST_COVERAGE_MULTIPLE
@@ -187,7 +188,7 @@ def select_portfolio(
                 common_status = "FUNDING_SNAPSHOT_READY"
             cycle_ms = cycle_hours * 60 * 60 * 1000
             settlement_count = (
-                max(0, (next_decision_time_ms - FUNDING_EXIT_SAFETY_MS - next_settle) // cycle_ms + 1)
+                max(0, (next_decision_time_ms + FUNDING_REBALANCE_GRACE_MS - FUNDING_EXIT_SAFETY_MS - next_settle) // cycle_ms + 1)
                 if common_status == "FUNDING_SNAPSHOT_READY" else 0
             )
             projected = abs(rate) * settlement_count
@@ -1522,7 +1523,7 @@ def _run_daily_decision(
             "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
-            "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across remaining contract-specific settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
+            "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across contract-specific settlements through the next scheduled-poll grace window >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         })
@@ -1549,7 +1550,7 @@ def _run_daily_decision(
         settlement_ms = int(diag["next_funding_timestamp_ms"])
         cycle_ms = int(diag["collect_cycle_hours"]) * 60 * 60 * 1000
         settlement_count = max(
-            0, (decision_time_ms + DAY_MS - FUNDING_EXIT_SAFETY_MS - settlement_ms) // cycle_ms + 1
+            0, (decision_time_ms + DAY_MS + FUNDING_REBALANCE_GRACE_MS - FUNDING_EXIT_SAFETY_MS - settlement_ms) // cycle_ms + 1
         )
         projected = abs(float(diag["funding_rate_snapshot"])) * settlement_count
         coverage = projected / ROUND_TRIP_COST_RATE
@@ -1855,6 +1856,7 @@ def _run_daily_decision(
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
         "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
         "funding_exit_safety_ms": FUNDING_EXIT_SAFETY_MS,
+        "funding_rebalance_grace_ms": FUNDING_REBALANCE_GRACE_MS,
         "risk_match_multiplier": risk_multiplier,
         "equal_60d_return_stdev": equal_risk,
         "inverse_vol_unscaled_60d_return_stdev": inverse_unscaled_risk,
@@ -1895,6 +1897,7 @@ def _run_daily_decision(
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
         "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
         "funding_exit_safety_ms": FUNDING_EXIT_SAFETY_MS,
+        "funding_rebalance_grace_ms": FUNDING_REBALANCE_GRACE_MS,
         "universe_snapshot_sha256": universe_sha256,
         "coverage_csv_sha256": coverage_sha256,
         "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
