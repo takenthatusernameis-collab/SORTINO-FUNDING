@@ -1570,17 +1570,30 @@ def _run_daily_decision(
             ),
         })
 
+    for side, item in (("long", longs[0]), ("short", shorts[0])):
+        diag = funding_diagnostics[item["symbol"]]
+        coverage_by_symbol[item["symbol"]].update({
+            "funding_snapshot_age_ms": diag["funding_snapshot_age_ms"],
+            "expected_settlement_count": diag["expected_settlement_count"],
+            "projected_funding_return_rate": diag["projected_funding_return_rate"],
+            "funding_cost_coverage_multiple": diag["funding_cost_coverage_multiple"],
+        })
     coverage_sha256 = write_coverage_snapshot()
     signal_dir = market_data / "signals"
     signal_dir.mkdir(parents=True, exist_ok=True)
     signal_path = signal_dir / ("daily-signal-" + str(decision_time_ms) + ".csv")
     with signal_path.open("w", newline="", encoding="utf-8") as handle:
         fields = [
-            "symbol", "daily_bar_open_ms", "daily_price_sortino", "long_rank",
-            "short_rank", "current_funding_rate", "funding_snapshot_timestamp_ms",
-            "next_funding_timestamp_ms", "long_funding_eligible",
-            "short_funding_eligible", "funding_filter_status", "volatility_30d",
-            "selected_side",
+            "symbol", "daily_bar_open_ms", "daily_price_sortino",
+            "long_price_sortino_rank", "short_price_sortino_rank",
+            "current_funding_rate", "funding_snapshot_timestamp_ms",
+            "next_funding_timestamp_ms", "collect_cycle_hours",
+            "expected_settlement_count", "projected_funding_return_rate",
+            "round_trip_cost_rate", "minimum_projected_funding_return_rate",
+            "funding_cost_coverage_multiple", "long_funding_filter_status",
+            "short_funding_filter_status", "long_funding_eligible",
+            "short_funding_eligible", "funding_filter_status",
+            "volatility_30d", "selected_side",
         ]
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
@@ -1590,11 +1603,19 @@ def _run_daily_decision(
                 "symbol": item["symbol"],
                 "daily_bar_open_ms": item["timestamp_ms"],
                 "daily_price_sortino": item["long_score"],
-                "long_rank": long_ranks.get(item["symbol"], ""),
-                "short_rank": short_ranks.get(item["symbol"], ""),
+                "long_price_sortino_rank": long_ranks.get(item["symbol"], ""),
+                "short_price_sortino_rank": short_ranks.get(item["symbol"], ""),
                 "current_funding_rate": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
                 "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
                 "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
+                "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
+                "expected_settlement_count": diag["expected_settlement_count"],
+                "projected_funding_return_rate": diag["projected_funding_return_rate"],
+                "round_trip_cost_rate": diag["round_trip_cost_rate"],
+                "minimum_projected_funding_return_rate": diag["minimum_projected_funding_return_rate"],
+                "funding_cost_coverage_multiple": diag["funding_cost_coverage_multiple"],
+                "long_funding_filter_status": diag["long_funding_filter_status"],
+                "short_funding_filter_status": diag["short_funding_filter_status"],
                 "long_funding_eligible": diag["long_funding_eligible"],
                 "short_funding_eligible": diag["short_funding_eligible"],
                 "funding_filter_status": diag["funding_filter_status"],
@@ -1707,8 +1728,10 @@ def _run_daily_decision(
             "reason": inverse_reason,
         }
 
-    eligible_long_count = len(long_ranked)
-    eligible_short_count = len(short_ranked)
+    eligible_long_count = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
+    eligible_short_count = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
+    long_candidates_examined = sum(1 for x in funding_diagnostics.values() if x["long_funding_filter_status"] != "NOT_CHECKED")
+    short_candidates_examined = sum(1 for x in funding_diagnostics.values() if x["short_funding_filter_status"] != "NOT_CHECKED")
     selected_funding = {
         "long": funding_diagnostics[long_item["symbol"]],
         "short": funding_diagnostics[short_item["symbol"]],
@@ -1720,13 +1743,18 @@ def _run_daily_decision(
         "candle_errors": candle_errors,
         "long_funding_eligible": eligible_long_count,
         "short_funding_eligible": eligible_short_count,
+        "long_funding_candidates_examined": long_candidates_examined,
+        "short_funding_candidates_examined": short_candidates_examined,
+        "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+        "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+        "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
         "long_count": 1,
         "short_count": 1,
         "risk_match_multiplier": risk_multiplier,
         "inverse_vol_reason": inverse_reason,
         "long_symbols": [long_item["symbol"]],
         "short_symbols": [short_item["symbol"]],
-        "selection_method": "highest daily price-only Sortino among negative-funding long-eligible contracts; lowest daily price-only Sortino among positive-funding short-eligible contracts",
+        "selection_method": "highest daily price-only Sortino among negative-funding contracts whose projected daily funding covers at least 1.5x round-trip costs; lowest daily price-only Sortino among matching positive-funding contracts",
         "signal_interval": "Day1",
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
@@ -1734,6 +1762,14 @@ def _run_daily_decision(
         "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
         "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
         "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+        "selected_long_collect_cycle_hours": selected_funding["long"]["collect_cycle_hours"],
+        "selected_short_collect_cycle_hours": selected_funding["short"]["collect_cycle_hours"],
+        "selected_long_expected_settlement_count": selected_funding["long"]["expected_settlement_count"],
+        "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
+        "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
+        "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
+        "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
     }
     state["latest_breadth"] = breadth
     state["last_processed_bar_ms"] = decision_time_ms
@@ -1755,6 +1791,12 @@ def _run_daily_decision(
         "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
         "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
         "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+        "selected_long_expected_settlement_count": selected_funding["long"]["expected_settlement_count"],
+        "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
+        "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
+        "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
+        "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "risk_match_multiplier": risk_multiplier,
         "status": "PORTFOLIO_OPENED",
     }
@@ -1779,11 +1821,21 @@ def _run_daily_decision(
         "selected_short_funding_rate_snapshot": selected_funding["short"]["funding_rate_snapshot"],
         "selected_long_next_settlement_ms": selected_funding["long"]["next_funding_timestamp_ms"],
         "selected_short_next_settlement_ms": selected_funding["short"]["next_funding_timestamp_ms"],
+        "selected_long_expected_settlement_count": selected_funding["long"]["expected_settlement_count"],
+        "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
+        "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
+        "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
+        "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific remaining daily settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
+        "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+        "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+        "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
         "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
+        "funding_exit_safety_ms": FUNDING_EXIT_SAFETY_MS,
         "risk_match_multiplier": risk_multiplier,
         "equal_60d_return_stdev": equal_risk,
         "inverse_vol_unscaled_60d_return_stdev": inverse_unscaled_risk,
@@ -1809,11 +1861,21 @@ def _run_daily_decision(
         "selected_short_price_sortino": _json_score(short_item["long_score"]),
         "selected_long_funding_rate": selected_funding["long"]["funding_rate_snapshot"],
         "selected_short_funding_rate": selected_funding["short"]["funding_rate_snapshot"],
+        "selected_long_expected_settlement_count": selected_funding["long"]["expected_settlement_count"],
+        "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
+        "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
+        "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
+        "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; next settlement after entry safety window and no later than next daily boundary",
+        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific remaining daily settlements >= 1.5x estimated round-trip fee/slippage; entry and exit 15-second safety windows",
+        "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+        "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+        "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
         "funding_settlement_safety_ms": FUNDING_SETTLEMENT_SAFETY_MS,
+        "funding_exit_safety_ms": FUNDING_EXIT_SAFETY_MS,
         "universe_snapshot_sha256": universe_sha256,
         "coverage_csv_sha256": coverage_sha256,
         "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
