@@ -81,8 +81,8 @@ Ticker marks for execution are still obtained from the bulk ticker endpoint sepa
 ## 4. Daily schedule and execution
 
 - Poll every five minutes as best-effort monitoring.
-- A decision is due once per newly completed UTC daily candle. Only a GitHub Actions `schedule` event may consume the daily watermark and rebalance.
-- Push and manual validation events are snapshot-only; they cannot place, close or reopen the paper positions.
+- A decision is due once per newly completed UTC daily candle. The normal trigger is a GitHub Actions `schedule` event. A one-time operator-authorized push may consume the watermark only when the explicit `activation/FORCE_DAILY_REBALANCE` marker is present; successful publication removes the marker. The override uses the latest completed candle and actual execution time, and is recorded in the decision ledger.
+- Push and manual validation events are snapshot-only unless the one-time operator authorization marker is present on a push; no generic manual-dispatch override exists.
 - Use the latest completed daily candle only for signal formation. Open and close at fresh current MEXC fair/mark prices at the actual successful run time. Record signal boundary, actual execution time and execution delay separately; never backdate.
 - Missing/stale execution marks or incomplete held-position funding pagination block the financial state update.
 - When the prior strategy version is detected, preserve its full event ledger and open positions until the first eligible daily scheduled rebalance. At that rebalance, retrieve the outgoing positions' observed funding settlements, close them with fresh marks, then open the new one-long / one-short portfolio. No earlier trades or P&L are rewritten.
