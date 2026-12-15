@@ -124,6 +124,54 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertTrue(diagnostics["S003"]["short_funding_eligible"])
         self.assertEqual(diagnostics["S003"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
 
+    def test_scan_completion_clock_accepts_later_per_contract_system_timestamps(self):
+        scan_start = 1_800_000_000_000
+        scan_complete = scan_start + 240_000
+        deadline = scan_complete + DAY_MS
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": 100.0 - i, "short_score": i - 100.0}
+            for i in range(100)
+        ]
+        cached = {}
+        # Simulate the full serial scan: each MEXC response has its own later
+        # system timestamp, while the comparison clock is sampled after the scan.
+        for index, item in enumerate(candidates):
+            symbol = item["symbol"]
+            rate = -0.0014 if index == 0 else 0.0014 if index == 99 else 0.0
+            cached[symbol] = {
+                "symbol": symbol,
+                "funding_rate": rate,
+                "timestamp_ms": scan_start + index * 2_000,
+                "next_funding_timestamp_ms": scan_complete + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+
+        calls = []
+        def lookup(symbol):
+            calls.append(symbol)
+            return cached[symbol]
+
+        longs, shorts, diagnostics = select_portfolio(
+            candidates, lookup, scan_complete, deadline,
+        )
+        self.assertEqual(len(calls), 100)
+        self.assertEqual(longs[0]["symbol"], "S000")
+        self.assertEqual(shorts[0]["symbol"], "S099")
+        self.assertEqual(diagnostics["S000"]["funding_snapshot_age_ms"], 240_000)
+        self.assertEqual(diagnostics["S099"]["funding_snapshot_age_ms"], 42_000)
+        self.assertEqual(
+            {row["funding_snapshot_status"] for row in diagnostics.values()},
+            {"FUNDING_SNAPSHOT_READY"},
+        )
+        self.assertTrue(diagnostics["S000"]["long_funding_eligible"])
+        self.assertTrue(diagnostics["S099"]["short_funding_eligible"])
+        self.assertEqual(
+            sum(row["long_funding_eligible"] for row in diagnostics.values()), 1,
+        )
+        self.assertEqual(
+            sum(row["short_funding_eligible"] for row in diagnostics.values()), 1,
+        )
+
     def test_short_scan_uses_immutable_snapshot_after_long_side_failure(self):
         now = 1_800_000_000_000
         deadline = now + DAY_MS
