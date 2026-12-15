@@ -144,6 +144,7 @@ def select_portfolio(
     diagnostics: dict[str, dict[str, Any]] = {
         item["symbol"]: {
             "funding_filter_status": "NOT_CHECKED_AFTER_SELECTION",
+            "funding_snapshot_status": "NOT_CHECKED",
             "long_funding_filter_status": "NOT_CHECKED",
             "short_funding_filter_status": "NOT_CHECKED",
             "funding_rate_snapshot": None,
@@ -205,6 +206,7 @@ def select_portfolio(
                 "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
                 "funding_cost_coverage_multiple": coverage,
                 "funding_filter_status": common_status,
+                "funding_snapshot_status": common_status,
             })
         return cache[symbol]
 
@@ -213,7 +215,7 @@ def select_portfolio(
         details = get_details(symbol)
         diag = diagnostics[symbol]
         rate = float(details["funding_rate"])
-        common_status = diag["funding_filter_status"]
+        common_status = diag["funding_snapshot_status"]
         if common_status != "FUNDING_SNAPSHOT_READY":
             status = common_status
         elif side == "long" and rate >= 0:
@@ -1316,7 +1318,7 @@ def _run_daily_decision(
         "symbol", "status", "candle_rows_retained", "latest_daily_candle_open_ms",
         "candle_sha256", "daily_price_sortino", "inverted_daily_sortino_diagnostic",
         "volatility_30d", "funding_filter_status", "funding_rate_snapshot",
-        "funding_snapshot_timestamp_ms", "funding_snapshot_age_ms",
+        "funding_snapshot_timestamp_ms", "funding_snapshot_age_ms", "funding_snapshot_status",
         "next_funding_timestamp_ms", "collect_cycle_hours", "expected_settlement_count",
         "projected_funding_return_rate", "round_trip_cost_rate",
         "minimum_projected_funding_return_rate", "funding_cost_coverage_multiple",
@@ -1374,6 +1376,7 @@ def _run_daily_decision(
                 "funding_rate_snapshot": "",
                 "funding_snapshot_timestamp_ms": "",
                 "funding_snapshot_age_ms": "",
+                "funding_snapshot_status": "NOT_EVALUATED",
                 "next_funding_timestamp_ms": "",
                 "collect_cycle_hours": "",
                 "expected_settlement_count": "",
@@ -1406,6 +1409,7 @@ def _run_daily_decision(
                 "funding_rate_snapshot": "",
                 "funding_snapshot_timestamp_ms": "",
                 "funding_snapshot_age_ms": "",
+                "funding_snapshot_status": "NOT_EVALUATED",
                 "next_funding_timestamp_ms": "",
                 "collect_cycle_hours": "",
                 "expected_settlement_count": "",
@@ -1491,6 +1495,7 @@ def _run_daily_decision(
             "funding_rate_snapshot": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
             "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
             "funding_snapshot_age_ms": diag["funding_snapshot_age_ms"] if diag["funding_snapshot_age_ms"] is not None else "",
+            "funding_snapshot_status": diag["funding_snapshot_status"],
             "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
             "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
             "expected_settlement_count": diag["expected_settlement_count"],
@@ -1608,7 +1613,7 @@ def _run_daily_decision(
         fields = [
             "symbol", "daily_bar_open_ms", "daily_price_sortino",
             "long_price_sortino_rank", "short_price_sortino_rank",
-            "current_funding_rate", "funding_snapshot_timestamp_ms",
+            "current_funding_rate", "funding_snapshot_timestamp_ms", "funding_snapshot_status",
             "next_funding_timestamp_ms", "collect_cycle_hours",
             "expected_settlement_count", "projected_funding_return_rate",
             "round_trip_cost_rate", "minimum_projected_funding_return_rate",
@@ -1629,6 +1634,7 @@ def _run_daily_decision(
                 "short_price_sortino_rank": short_ranks.get(item["symbol"], ""),
                 "current_funding_rate": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
                 "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
+                "funding_snapshot_status": diag["funding_snapshot_status"],
                 "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
                 "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
                 "expected_settlement_count": diag["expected_settlement_count"],
