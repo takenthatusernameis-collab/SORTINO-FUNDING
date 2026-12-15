@@ -30,49 +30,68 @@ S_i=sqrt{365},
 - There is no positive-score threshold. Funding rates, fees, slippage, volatility and category labels do not enter the Sortino return series.
 - The inverse-volatility alternative uses 30-day standard deviation of daily **price** returns; it does not change candidate ranks.
 
-## 3. Funding-direction eligibility filter
+## 3. Funding-direction, side-average and cost eligibility
 
-For candidates encountered in Sortino rank order, query the public per-contract MEXC funding endpoint. This endpoint provides the current `fundingRate`, `collectCycle` in hours, `nextSettleTime`, and the funding snapshot timestamp. A failure to retrieve a candidate's funding metadata blocks the decision instead of skipping an unknown higher-ranked candidate.
+Funding is an eligibility filter applied only after the price-Sortino queues have been established. It never changes Sortino scores or candidate rank.
 
-| Candidate pool | Strict condition | Funding direction |
-|---|---:|---|
-| Long-eligible | Current funding rate < 0 | Shorts pay longs; a long can receive funding |
-| Short-eligible | Current funding rate > 0 | Longs pay shorts; a short can receive funding |
-| Ineligible | Zero, wrong sign, missing/invalid/stale data, or insufficient projected carry | No qualifying expected funding advantage |
+| Candidate pool | Funding direction | Side-income requirement |
+|---|---|---|
+| Long | Current funding rate < 0; shorts pay longs | Projected long funding income must be strictly above the mean among fresh, in-window, directionally favourable long opportunities |
+| Short | Current funding rate > 0; longs pay shorts | Projected short funding income must be strictly above the mean among fresh, in-window, directionally favourable short opportunities |
+| Ineligible | Zero/wrong-sign rate, invalid/stale snapshot, or no settlement before the next rebalance | No positive funding income opportunity on that side |
 
-### Economic funding hurdle
+### Side-average calculation
 
-The existing base cost assumption is 8 bp fee plus 5 bp slippage on each entry and exit. Estimated full round-trip friction per position is:
+For every signal-ready contract with a fresh funding snapshot and at least one expected settlement before the next daily rebalance, project the current funding rate across its remaining contract-specific settlements.
+
+Long-side projected income:
+\[
+I_{i,L}=-fundingRate_i\times N_i.
+\]
+
+Short-side projected income:
+\[
+I_{i,S}=fundingRate_i\times N_i.
+\]
+
+Calculate the two arithmetic means independently:
+
+\[
+\bar I_L=\operatorname{mean}\{I_{i,L}: I_{i,L}>0,\ snapshot_i=ready\},
+\]
+
+\[
+\bar I_S=\operatorname{mean}\{I_{i,S}: I_{i,S}>0,\ snapshot_i=ready\}.
+\]
+
+A candidate qualifies on its intended side only when its projected side income is **strictly greater** than that side's arithmetic mean. The benchmark includes all directionally favourable fresh/in-window opportunities in the signal-ready cross-section, including opportunities that later fail the absolute cost floor; it excludes wrong-sign, zero, stale, invalid and no-settlement records. This prevents the cost filter from biasing the average upward. A side with only one favourable observation has no candidate strictly above its own mean, so that side remains unfilled.
+
+The comparison uses projected income over the daily holding window rather than raw funding-rate magnitude alone, so differing settlement frequencies are accounted for. The projection assumes the current rate remains unchanged across future settlements. This is a screening scenario, not a forecast or guaranteed payment.
+
+### Independent transaction-cost safeguard
+
+The side-average requirement does not replace the existing transaction-cost safeguard. The base assumption remains 8 bp fee plus 5 bp slippage on each entry and exit action. Estimated full round-trip friction is:
+
 \[
 C_{RT}=2(8+5)=26\text{ bp}.
 \]
-The strategy requires at least 1.5x that amount in projected carry:
+
+Projected carry must independently cover at least 1.5x round-trip friction:
+
 \[
 F_{min}=1.5C_{RT}=39\text{ bp per daily holding window}.
 \]
 
-For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through five minutes after the next daily decision boundary, less the 15-second exit safety buffer. The five-minute grace reflects the first scheduled poll after the daily close. If the first settlement is more than 15 seconds after actual entry, the count is:
-\[
-N_i=1+\left\lfloor\frac{T_{next}-t_{settle,i}}{cycle_i}\right\rfloor.
-\]
-where \`cycle_i\` is \`collectCycle\` converted to milliseconds and \(T_{next}\) is the next daily decision boundary plus five minutes minus the 15-second exit safety buffer.
-
-Projected funding return is:
-\[
-F_i=|fundingRate_i|N_i.
-\]
-A candidate is eligible only if it has the correct funding sign and \(F_i\ge39\text{ bp}\). Thus an 8-hour contract with three remaining settlements needs approximately 13 bp per settlement; a 4-hour contract with six settlements needs approximately 6.5 bp per settlement.
-
-The projected carry calculation assumes the current rate remains unchanged across all remaining cycles. It is a cost-coverage screening scenario, not a forecast or guaranteed payment. Future rates can change before each settlement. Actual settlement P&L is still recorded separately from observed funding history.
+The existing contract-specific settlement count still runs from the first settlement more than 15 seconds after actual entry through five minutes after the next daily decision boundary, less the 15-second exit safety buffer.
 
 ### Selection order
 
-1. Rank all signal-ready contracts by ordinary price-return Sortino: descending for the long scan, ascending for the short scan.
-2. Scan long candidates from highest Sortino downward. Select the first contract with negative funding and projected daily carry at or above 39 bp.
-3. Scan short candidates from lowest Sortino upward. Select the first contract with positive funding and projected daily carry at or above 39 bp.
-4. Break exact Sortino ties by ascending symbol. Funding magnitude is a minimum eligibility hurdle, not a rank key.
-5. The selector stops after finding one qualifying contract per side. Lower-ranked unexamined candidates are explicitly marked as not checked; reports must not present them as proven funding-ineligible.
-6. If either side has no qualifying candidate, or any funding endpoint request needed to establish the rank scan fails, the attempt fails closed, leaves the existing book untouched and does not consume the daily watermark. The next scheduled five-minute poll retries the same daily decision.
+1. Rank every signal-ready asset using ordinary price-only Sortino: descending for the long queue and ascending for the short queue. No Sortino sign cutoff is imposed; a short may have a positive Sortino if it is still the lowest score in the universe.
+2. Build the side-average projected funding-income benchmarks from the complete fresh/in-window funding cross-section.
+3. Walk the long queue from highest Sortino downward. Select the first candidate with negative funding, projected long income strictly above the long-side mean, and projected carry at least 39 bp.
+4. Walk the short queue from lowest Sortino upward. Select the first candidate with positive funding, projected short income strictly above the short-side mean, and projected carry at least 39 bp.
+5. Break exact Sortino ties alphabetically by symbol. Funding is only an eligibility filter; it never reorders the queue.
+6. If either side has no qualifying candidate, or any required funding lookup fails, leave the prior book untouched and do not consume the daily watermark. The next scheduled five-minute poll retries the same daily decision.
 
 Ticker marks for execution are still obtained from the bulk ticker endpoint separately from the per-contract funding metadata.
 
@@ -93,7 +112,7 @@ Ticker marks for execution are still obtained from the bulk ticker endpoint sepa
 
 - One long at 1.0x NAV and one short at 1.0x NAV.
 - Gross target exposure 2.0x NAV; capital is not shared with the alternative path.
-- If no asset on either side clears the 39 bp projected daily carry hurdle, retain the prior book and retry on the next scheduled poll; do not silently substitute a below-hurdle asset.
+- If no asset on either side clears the side-average projected income and independent 39 bp cost-coverage requirements, retain the prior book and retry on the next scheduled poll; do not silently substitute a below-average or below-cost candidate.
 
 ### Risk-matched inverse-volatility alternative
 
@@ -105,7 +124,7 @@ Ticker marks for execution are still obtained from the bulk ticker endpoint sepa
 
 ### Trading costs and funding P&L
 
-- Fees and slippage are execution/accounting costs, not historical Sortino inputs. The projected funding hurdle uses the same base fee/slippage assumption and requires 1.5x round-trip cost coverage.
+- Fees and slippage are execution/accounting costs, not historical Sortino inputs. The independent 1.5x round-trip cost-coverage floor remains an additional funding eligibility test after the side-average comparison.
 - Charge the existing paper assumption of an 8 bp fee plus 5 bp base slippage on each entry and exit notional. Publish NAV sensitivity at 0, 2.5, 5 and 10 bp slippage, always including the 8 bp fee.
 - At position close, fetch complete observed MEXC funding history for the held contract only. Include settlement timestamps strictly inside the actual holding interval ((t_{entry},t_{exit})).
 - Cash-flow proxy:

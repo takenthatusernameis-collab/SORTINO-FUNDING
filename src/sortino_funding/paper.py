@@ -23,6 +23,11 @@ PRIOR_STRATEGY_IDS = {
     "sortino60w-funding-adjusted-side-sortino-single-perpetual-risk-matched-v3",
     "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4",
 }
+# v5 -> v6 changes only selection eligibility. Preserve live paper positions,
+# realized history and the already-consumed daily watermark across this revision.
+POSITION_PRESERVING_STRATEGY_IDS = {
+    "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
+}
 FEE_RATE = 0.0008
 BASE_SLIPPAGE_RATE = 0.0005
 FUNDING_EXIT_SAFETY_MS = 15_000
@@ -37,7 +42,7 @@ SNAPSHOT_FIELDS = (
     "inverse_vol_nav", "inverse_vol_drawdown", "mark_status",
 )
 ACCOUNT_ID = "sortino-funding-mexc-usdt-forward-100-v1"
-STRATEGY_ID = "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5"
+STRATEGY_ID = "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6"
 
 
 class PaperCycleError(RuntimeError):
@@ -129,12 +134,15 @@ def select_portfolio(
     reference_time_ms: int,
     next_decision_time_ms: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    """Select the top/ bottom price-Sortino assets that clear a cost-covered funding hurdle.
+    """Select the first side-average and cost-qualified candidate in each Sortino queue.
 
-    Historical Sortino is price-only. A long requires negative funding; a short
-    requires positive funding. The current rate is projected across each known
-    settlement cycle remaining in the daily holding interval. Projected one-day
-    carry must cover at least 1.5x the estimated entry+exit fee/slippage.
+    Sortino alone establishes priority: highest ordinary-return score first for
+    longs and lowest ordinary-return score first for shorts. There is no score
+    sign cutoff. Funding is checked only as an eligibility filter: the rate must
+    pay the intended side, projected income must be strictly above that side's
+    mean among fresh, in-window, directionally favorable opportunities, and
+    projected carry must independently cover at least 1.5x estimated round-trip
+    costs. Funding never changes candidate ranks.
     """
     if len(candidates) < MIN_CANDIDATES:
         raise PaperCycleError("Signal-ready cross-section below minimum breadth: " + str(len(candidates)))
@@ -159,6 +167,14 @@ def select_portfolio(
             "collect_cycle_hours": None,
             "expected_settlement_count": 0,
             "projected_funding_return_rate": 0.0,
+            "long_projected_funding_income_rate": None,
+            "short_projected_funding_income_rate": None,
+            "long_side_average_funding_income_rate": None,
+            "short_side_average_funding_income_rate": None,
+            "long_side_funding_income_sample_count": 0,
+            "short_side_funding_income_sample_count": 0,
+            "long_funding_income_above_side_average": False,
+            "short_funding_income_above_side_average": False,
             "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
             "funding_cost_coverage_multiple": 0.0,
@@ -207,6 +223,12 @@ def select_portfolio(
                 "collect_cycle_hours": cycle_hours,
                 "expected_settlement_count": int(settlement_count),
                 "projected_funding_return_rate": projected,
+                "long_projected_funding_income_rate": (
+                    -rate * settlement_count if common_status == "FUNDING_SNAPSHOT_READY" else None
+                ),
+                "short_projected_funding_income_rate": (
+                    rate * settlement_count if common_status == "FUNDING_SNAPSHOT_READY" else None
+                ),
                 "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
                 "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
                 "funding_cost_coverage_multiple": coverage,
@@ -214,6 +236,43 @@ def select_portfolio(
                 "funding_snapshot_status": common_status,
             })
         return cache[symbol]
+
+    # The benchmark is measured across the complete signal-ready funding snapshot
+    # before either queue is scanned. Include favourable opportunities even if
+    # they later fail the absolute transaction-cost hurdle.
+    for item in candidates:
+        get_details(item["symbol"])
+    long_income_values = [
+        float(diag["long_projected_funding_income_rate"])
+        for diag in diagnostics.values()
+        if diag["funding_snapshot_status"] == "FUNDING_SNAPSHOT_READY"
+        and diag["long_projected_funding_income_rate"] is not None
+        and float(diag["long_projected_funding_income_rate"]) > 0
+    ]
+    short_income_values = [
+        float(diag["short_projected_funding_income_rate"])
+        for diag in diagnostics.values()
+        if diag["funding_snapshot_status"] == "FUNDING_SNAPSHOT_READY"
+        and diag["short_projected_funding_income_rate"] is not None
+        and float(diag["short_projected_funding_income_rate"]) > 0
+    ]
+    long_side_average = statistics.fmean(long_income_values) if long_income_values else None
+    short_side_average = statistics.fmean(short_income_values) if short_income_values else None
+    for diag in diagnostics.values():
+        diag["long_side_average_funding_income_rate"] = long_side_average
+        diag["short_side_average_funding_income_rate"] = short_side_average
+        diag["long_side_funding_income_sample_count"] = len(long_income_values)
+        diag["short_side_funding_income_sample_count"] = len(short_income_values)
+        long_income = diag["long_projected_funding_income_rate"]
+        short_income = diag["short_projected_funding_income_rate"]
+        diag["long_funding_income_above_side_average"] = bool(
+            long_income is not None and long_side_average is not None
+            and float(long_income) > long_side_average + 1e-12
+        )
+        diag["short_funding_income_above_side_average"] = bool(
+            short_income is not None and short_side_average is not None
+            and float(short_income) > short_side_average + 1e-12
+        )
 
     def assess(item: dict[str, Any], side: str) -> bool:
         symbol = item["symbol"]
@@ -229,6 +288,8 @@ def select_portfolio(
             status = "FUNDING_SIGN_NOT_POSITIVE_FOR_SHORT"
         elif float(diag["projected_funding_return_rate"]) + 1e-12 < MIN_PROJECTED_FUNDING_RETURN_RATE:
             status = "INSUFFICIENT_PROJECTED_FUNDING_VS_ROUND_TRIP_COST"
+        elif not diag[side + "_funding_income_above_side_average"]:
+            status = "FUNDING_INCOME_NOT_ABOVE_SIDE_AVERAGE"
         else:
             status = "LONG_FUNDING_CARRY_ELIGIBLE" if side == "long" else "SHORT_FUNDING_CARRY_ELIGIBLE"
         diag[side + "_funding_filter_status"] = status
@@ -238,8 +299,8 @@ def select_portfolio(
         diag["funding_filter_status"] = status
         return False
 
-    # Evaluate both funding directions for the entire signal-ready cross-section.
-    # The first eligible item in each sorted list remains the selected contract.
+    # Walk the immutable Sortino queues. First candidate satisfying all funding
+    # eligibility checks wins; funding never reorders or rescales either queue.
     selected_long = None
     for item in long_ranked:
         if assess(item, "long") and selected_long is None:
@@ -343,7 +404,11 @@ def _load_state(path: Path) -> dict[str, Any]:
     if (
         state.get("schema_version") != 1
         or state.get("account_id") != ACCOUNT_ID
-        or state.get("strategy_id") not in ({STRATEGY_ID, LEGACY_STRATEGY_ID} | PRIOR_STRATEGY_IDS)
+        or state.get("strategy_id") not in (
+            {STRATEGY_ID, LEGACY_STRATEGY_ID}
+            | PRIOR_STRATEGY_IDS
+            | POSITION_PRESERVING_STRATEGY_IDS
+        )
     ):
         raise PaperCycleError("Paper-state schema/account/strategy mismatch; refusing to overwrite state")
     if set(state.get("paths", {})) != {"equal", "inverse_vol"}:
@@ -1081,6 +1146,8 @@ def _build_reports(
             unrealized = float(p.get("last_unrealized_pnl", 0.0))
             navs.append(gross + unrealized - float(p["turnover_notional"]) * rate)
         lines.append("| " + format(slip_bps, ".1f") + " bp (+ 8 bp fee) | " + format(navs[0], ".2f") + " | " + format(navs[1], ".2f") + " |")
+    if state.get("strategy_revision_note"):
+        lines += ["", "**Strategy rule revision:** " + str(state["strategy_revision_note"])]
     if state.get("previous_strategy_id") and not state.get("last_decision"):
         lines += [
             "",
@@ -1101,6 +1168,15 @@ def _build_reports(
                 if breadth.get("selected_long_projected_funding_return_rate") is not None
                 and breadth.get("selected_short_projected_funding_return_rate") is not None else "not available"
             ),
+            "- Side-average projected funding income (long / short): " + (
+                format(float(breadth["long_side_average_funding_income_rate"]) * 10_000, ".1f") + " / " +
+                format(float(breadth["short_side_average_funding_income_rate"]) * 10_000, ".1f") + " bp"
+                if breadth.get("long_side_average_funding_income_rate") is not None
+                and breadth.get("short_side_average_funding_income_rate") is not None else "not available"
+            ),
+            "- Directionally favorable funding-income samples (long / short): " +
+                str(breadth.get("long_side_funding_income_sample_count", 0)) + " / " +
+                str(breadth.get("short_side_funding_income_sample_count", 0)),
             "- Funding round-trip cost / minimum coverage hurdle: " + (
                 format(float(breadth.get("round_trip_cost_rate", ROUND_TRIP_COST_RATE)) * 10_000, ".1f") +
                 " / " + format(float(breadth.get("minimum_projected_funding_return_rate", MIN_PROJECTED_FUNDING_RETURN_RATE)) * 10_000, ".1f") +
@@ -1154,7 +1230,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only and alone establishes candidate queue priority (highest first for longs, lowest first for shorts, with no score-sign cutoff). Funding is a later eligibility filter: intended-side projected income must be strictly above the mean of fresh, in-window, directionally favourable opportunities on that side and independently cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). The projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. These thresholds are eligibility screens, not guaranteed returns. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
@@ -1221,17 +1297,31 @@ def run_cycle(
     # Retain the prior paper book and ledger until the next eligible daily schedule.
     # This migrates the original daily multi-name book and both intermediate weekly
     # builds; push/manual events may update metadata but cannot perform a rebalance.
-    prior_strategy_ids = {LEGACY_STRATEGY_ID} | PRIOR_STRATEGY_IDS
-    if state.get("strategy_id") in prior_strategy_ids:
+    # This v5 -> v6 revision changes only selection eligibility. Preserve the
+    # open book, last decision and daily watermark so deployment cannot force
+    # an early close/reopen on the already-consumed candle.
+    if state.get("strategy_id") in POSITION_PRESERVING_STRATEGY_IDS:
         state["previous_strategy_id"] = state.get("strategy_id")
         state["strategy_id"] = STRATEGY_ID
         state["strategy_migration_time_utc"] = utc_string(server_ms)
-        state["last_previous_strategy_decision"] = state.get("last_decision")
-        state["previous_strategy_breadth"] = state.get("latest_breadth")
-        state["last_decision"] = None
-        state["latest_breadth"] = None
-        state["last_processed_bar_ms"] = 0
-        state["last_processed_week_ms"] = 0
+        state["strategy_revision_note"] = (
+            "The next normal daily decision will use Sortino-first queues plus "
+            "side-specific above-average projected funding income and the existing "
+            "1.5x round-trip cost-coverage floor. Existing positions and the daily "
+            "watermark were preserved during this code revision."
+        )
+    else:
+        prior_strategy_ids = {LEGACY_STRATEGY_ID} | PRIOR_STRATEGY_IDS
+        if state.get("strategy_id") in prior_strategy_ids:
+            state["previous_strategy_id"] = state.get("strategy_id")
+            state["strategy_id"] = STRATEGY_ID
+            state["strategy_migration_time_utc"] = utc_string(server_ms)
+            state["last_previous_strategy_decision"] = state.get("last_decision")
+            state["previous_strategy_breadth"] = state.get("latest_breadth")
+            state["last_decision"] = None
+            state["latest_breadth"] = None
+            state["last_processed_bar_ms"] = 0
+            state["last_processed_week_ms"] = 0
     state.setdefault("last_processed_bar_ms", 0)
     state.setdefault("last_processed_week_ms", 0)
     if state.get("last_decision") and not state.get("activation_timestamp_source"):
@@ -1432,6 +1522,14 @@ def _run_daily_decision(
                 "collect_cycle_hours": "",
                 "expected_settlement_count": "",
                 "projected_funding_return_rate": "",
+                "long_projected_funding_income_rate": "",
+                "short_projected_funding_income_rate": "",
+                "long_side_average_funding_income_rate": "",
+                "short_side_average_funding_income_rate": "",
+                "long_side_funding_income_sample_count": "",
+                "short_side_funding_income_sample_count": "",
+                "long_funding_income_above_side_average": False,
+                "short_funding_income_above_side_average": False,
                 "round_trip_cost_rate": "",
                 "minimum_projected_funding_return_rate": "",
                 "funding_cost_coverage_multiple": "",
@@ -1465,6 +1563,14 @@ def _run_daily_decision(
                 "collect_cycle_hours": "",
                 "expected_settlement_count": "",
                 "projected_funding_return_rate": "",
+                "long_projected_funding_income_rate": "",
+                "short_projected_funding_income_rate": "",
+                "long_side_average_funding_income_rate": "",
+                "short_side_average_funding_income_rate": "",
+                "long_side_funding_income_sample_count": "",
+                "short_side_funding_income_sample_count": "",
+                "long_funding_income_above_side_average": False,
+                "short_funding_income_above_side_average": False,
                 "round_trip_cost_rate": "",
                 "minimum_projected_funding_return_rate": "",
                 "funding_cost_coverage_multiple": "",
@@ -1585,6 +1691,14 @@ def _run_daily_decision(
             "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
             "expected_settlement_count": diag["expected_settlement_count"],
             "projected_funding_return_rate": diag["projected_funding_return_rate"],
+            "long_projected_funding_income_rate": diag["long_projected_funding_income_rate"] if diag["long_projected_funding_income_rate"] is not None else "",
+            "short_projected_funding_income_rate": diag["short_projected_funding_income_rate"] if diag["short_projected_funding_income_rate"] is not None else "",
+            "long_side_average_funding_income_rate": diag["long_side_average_funding_income_rate"] if diag["long_side_average_funding_income_rate"] is not None else "",
+            "short_side_average_funding_income_rate": diag["short_side_average_funding_income_rate"] if diag["short_side_average_funding_income_rate"] is not None else "",
+            "long_side_funding_income_sample_count": diag["long_side_funding_income_sample_count"],
+            "short_side_funding_income_sample_count": diag["short_side_funding_income_sample_count"],
+            "long_funding_income_above_side_average": diag["long_funding_income_above_side_average"],
+            "short_funding_income_above_side_average": diag["short_funding_income_above_side_average"],
             "round_trip_cost_rate": diag["round_trip_cost_rate"],
             "minimum_projected_funding_return_rate": diag["minimum_projected_funding_return_rate"],
             "funding_cost_coverage_multiple": diag["funding_cost_coverage_multiple"],
@@ -1597,6 +1711,7 @@ def _run_daily_decision(
         })
 
     if not longs or not shorts:
+        funding_benchmark = next(iter(funding_diagnostics.values()))
         coverage_sha256 = write_coverage_snapshot()
         long_examined = sum(1 for x in funding_diagnostics.values() if x["long_funding_filter_status"] != "NOT_CHECKED")
         short_examined = sum(1 for x in funding_diagnostics.values() if x["short_funding_filter_status"] != "NOT_CHECKED")
@@ -1616,7 +1731,7 @@ def _run_daily_decision(
             "funding_snapshots_stale": funding_snapshots_stale,
             "data_status": (
                 "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR" if audit_only
-                else "DAILY_FUNDING_CARRY_HURDLE_NOT_MET"
+                else "DAILY_FUNDING_ELIGIBILITY_NOT_MET"
             ),
             "active_usdt_settled_perpetuals": len(instruments),
             "signal_ready": len(candidates),
@@ -1627,9 +1742,15 @@ def _run_daily_decision(
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
             "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
             "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
+            "selection_method": "Sortino-ranked candidate queue first; first side-favourable candidate strictly above the side-average projected income and independently clearing the 1.5x cost floor",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
+            "long_side_average_funding_income_rate": funding_benchmark["long_side_average_funding_income_rate"],
+            "short_side_average_funding_income_rate": funding_benchmark["short_side_average_funding_income_rate"],
+            "long_side_funding_income_sample_count": funding_benchmark["long_side_funding_income_sample_count"],
+            "short_side_funding_income_sample_count": funding_benchmark["short_side_funding_income_sample_count"],
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
-            "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across contract-specific settlements through the next scheduled-poll grace window >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
             "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
@@ -1638,7 +1759,7 @@ def _run_daily_decision(
         if audit_only:
             return "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR"
         raise PaperCycleError(
-            "Daily rebalance skipped: no contract on each side cleared the projected funding carry hurdle; " +
+            "Daily rebalance skipped: no contract on each side cleared the side-average income and 1.5x cost-coverage requirements; " +
             str(long_examined) + " long-ranked and " + str(short_examined) +
             " short-ranked funding candidates were examined"
         )
@@ -1664,23 +1785,30 @@ def _run_daily_decision(
         )
         projected = abs(float(diag["funding_rate_snapshot"])) * settlement_count
         coverage = projected / ROUND_TRIP_COST_RATE
-        correct_sign = (
-            float(diag["funding_rate_snapshot"]) < 0 if side == "long"
-            else float(diag["funding_rate_snapshot"]) > 0
+        funding_rate = float(diag["funding_rate_snapshot"])
+        correct_sign = funding_rate < 0 if side == "long" else funding_rate > 0
+        side_income = (-funding_rate if side == "long" else funding_rate) * settlement_count
+        side_average = diag[side + "_side_average_funding_income_rate"]
+        above_side_average = (
+            side_average is not None and side_income > float(side_average) + 1e-12
         )
         if (
             age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS
             or settlement_ms <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS
             or settlement_count <= 0 or not correct_sign
             or projected + 1e-12 < MIN_PROJECTED_FUNDING_RETURN_RATE
+            or not above_side_average
         ):
             raise PaperCycleError(
-                "Selected " + side + " funding snapshot no longer meets freshness, timing or carry threshold; retry next scheduled poll"
+                "Selected " + side + " funding snapshot no longer meets freshness, timing, "
+                "above-side-average income or cost-coverage requirements; retry next scheduled poll"
             )
         diag.update({
             "funding_snapshot_age_ms": age_ms,
             "expected_settlement_count": int(settlement_count),
             "projected_funding_return_rate": projected,
+            side + "_projected_funding_income_rate": side_income,
+            side + "_funding_income_above_side_average": True,
             "funding_cost_coverage_multiple": coverage,
         })
 
@@ -1720,6 +1848,10 @@ def _run_daily_decision(
             "funding_snapshot_age_ms",
             "next_funding_timestamp_ms", "collect_cycle_hours",
             "expected_settlement_count", "projected_funding_return_rate",
+            "long_projected_funding_income_rate", "short_projected_funding_income_rate",
+            "long_side_average_funding_income_rate", "short_side_average_funding_income_rate",
+            "long_side_funding_income_sample_count", "short_side_funding_income_sample_count",
+            "long_funding_income_above_side_average", "short_funding_income_above_side_average",
             "round_trip_cost_rate", "minimum_projected_funding_return_rate",
             "funding_cost_coverage_multiple", "long_funding_filter_status",
             "short_funding_filter_status", "long_funding_eligible",
@@ -1744,6 +1876,14 @@ def _run_daily_decision(
                 "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
                 "expected_settlement_count": diag["expected_settlement_count"],
                 "projected_funding_return_rate": diag["projected_funding_return_rate"],
+                "long_projected_funding_income_rate": diag["long_projected_funding_income_rate"] if diag["long_projected_funding_income_rate"] is not None else "",
+                "short_projected_funding_income_rate": diag["short_projected_funding_income_rate"] if diag["short_projected_funding_income_rate"] is not None else "",
+                "long_side_average_funding_income_rate": diag["long_side_average_funding_income_rate"] if diag["long_side_average_funding_income_rate"] is not None else "",
+                "short_side_average_funding_income_rate": diag["short_side_average_funding_income_rate"] if diag["short_side_average_funding_income_rate"] is not None else "",
+                "long_side_funding_income_sample_count": diag["long_side_funding_income_sample_count"],
+                "short_side_funding_income_sample_count": diag["short_side_funding_income_sample_count"],
+                "long_funding_income_above_side_average": diag["long_funding_income_above_side_average"],
+                "short_funding_income_above_side_average": diag["short_funding_income_above_side_average"],
                 "round_trip_cost_rate": diag["round_trip_cost_rate"],
                 "minimum_projected_funding_return_rate": diag["minimum_projected_funding_return_rate"],
                 "funding_cost_coverage_multiple": diag["funding_cost_coverage_multiple"],
@@ -1757,6 +1897,7 @@ def _run_daily_decision(
             })
 
     if audit_only:
+        funding_benchmark = next(iter(funding_diagnostics.values()))
         eligible_long_count = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
         eligible_short_count = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
         _atomic_json(universe_dir / "latest_manifest.json", {
@@ -1777,6 +1918,8 @@ def _run_daily_decision(
             "candle_api_errors": candle_errors,
             "long_funding_eligible": eligible_long_count,
             "short_funding_eligible": eligible_short_count,
+            "selected_long_projected_funding_income_rate": funding_diagnostics[longs[0]["symbol"]]["long_projected_funding_income_rate"],
+            "selected_short_projected_funding_income_rate": funding_diagnostics[shorts[0]["symbol"]]["short_projected_funding_income_rate"],
             "selected_longs": [longs[0]["symbol"]],
             "selected_shorts": [shorts[0]["symbol"]],
             "selected_long_price_sortino": _json_score(longs[0]["long_score"]),
@@ -1784,6 +1927,12 @@ def _run_daily_decision(
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
             "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
             "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
+            "selection_method": "Sortino-ranked candidate queue first; first side-favourable candidate strictly above the side-average projected income and independently clearing the 1.5x cost floor",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
+            "long_side_average_funding_income_rate": funding_benchmark["long_side_average_funding_income_rate"],
+            "short_side_average_funding_income_rate": funding_benchmark["short_side_average_funding_income_rate"],
+            "long_side_funding_income_sample_count": funding_benchmark["long_side_funding_income_sample_count"],
+            "short_side_funding_income_sample_count": funding_benchmark["short_side_funding_income_sample_count"],
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
             "universe_snapshot_sha256": universe_sha256,
@@ -1927,7 +2076,7 @@ def _run_daily_decision(
         "inverse_vol_reason": inverse_reason,
         "long_symbols": [long_item["symbol"]],
         "short_symbols": [short_item["symbol"]],
-        "selection_method": "highest daily price-only Sortino among negative-funding contracts whose projected daily funding covers at least 1.5x round-trip costs; lowest daily price-only Sortino among matching positive-funding contracts",
+        "selection_method": "scan the full signal-ready universe in ordinary price-only Sortino order (highest first for longs, lowest first for shorts); choose the first candidate with side-favorable funding, projected side income strictly above the mean of fresh/in-window favorable opportunities on that side, and projected carry >=1.5x round-trip costs; no Sortino sign cutoff and funding never reorders ranks",
         "signal_interval": "Day1",
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
@@ -1941,6 +2090,12 @@ def _run_daily_decision(
         "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
         "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
         "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_projected_funding_income_rate": selected_funding["long"]["long_projected_funding_income_rate"],
+        "selected_short_projected_funding_income_rate": selected_funding["short"]["short_projected_funding_income_rate"],
+        "long_side_average_funding_income_rate": selected_funding["long"]["long_side_average_funding_income_rate"],
+        "short_side_average_funding_income_rate": selected_funding["short"]["short_side_average_funding_income_rate"],
+        "long_side_funding_income_sample_count": selected_funding["long"]["long_side_funding_income_sample_count"],
+        "short_side_funding_income_sample_count": selected_funding["short"]["short_side_funding_income_sample_count"],
         "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
         "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
     }
@@ -1968,6 +2123,12 @@ def _run_daily_decision(
         "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
         "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
         "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_projected_funding_income_rate": selected_funding["long"]["long_projected_funding_income_rate"],
+        "selected_short_projected_funding_income_rate": selected_funding["short"]["short_projected_funding_income_rate"],
+        "long_side_average_funding_income_rate": selected_funding["long"]["long_side_average_funding_income_rate"],
+        "short_side_average_funding_income_rate": selected_funding["short"]["short_side_average_funding_income_rate"],
+        "long_side_funding_income_sample_count": selected_funding["long"]["long_side_funding_income_sample_count"],
+        "short_side_funding_income_sample_count": selected_funding["short"]["short_side_funding_income_sample_count"],
         "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
         "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "risk_match_multiplier": risk_multiplier,
@@ -1998,12 +2159,18 @@ def _run_daily_decision(
         "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
         "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
         "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_projected_funding_income_rate": selected_funding["long"]["long_projected_funding_income_rate"],
+        "selected_short_projected_funding_income_rate": selected_funding["short"]["short_projected_funding_income_rate"],
+        "long_side_average_funding_income_rate": selected_funding["long"]["long_side_average_funding_income_rate"],
+        "short_side_average_funding_income_rate": selected_funding["short"]["short_side_average_funding_income_rate"],
+        "long_side_funding_income_sample_count": selected_funding["long"]["long_side_funding_income_sample_count"],
+        "short_side_funding_income_sample_count": selected_funding["short"]["short_side_funding_income_sample_count"],
         "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
         "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific settlements through the five-minute scheduled-poll grace >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
+        "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favorable funding, projected income strictly above the mean of fresh/in-window favorable funding-income opportunities on that side, and projected carry >= 1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
         "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
         "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
@@ -2045,12 +2212,18 @@ def _run_daily_decision(
         "selected_short_expected_settlement_count": selected_funding["short"]["expected_settlement_count"],
         "selected_long_projected_funding_return_rate": selected_funding["long"]["projected_funding_return_rate"],
         "selected_short_projected_funding_return_rate": selected_funding["short"]["projected_funding_return_rate"],
+        "selected_long_projected_funding_income_rate": selected_funding["long"]["long_projected_funding_income_rate"],
+        "selected_short_projected_funding_income_rate": selected_funding["short"]["short_projected_funding_income_rate"],
+        "long_side_average_funding_income_rate": selected_funding["long"]["long_side_average_funding_income_rate"],
+        "short_side_average_funding_income_rate": selected_funding["short"]["short_side_average_funding_income_rate"],
+        "long_side_funding_income_sample_count": selected_funding["long"]["long_side_funding_income_sample_count"],
+        "short_side_funding_income_sample_count": selected_funding["short"]["short_side_funding_income_sample_count"],
         "selected_long_funding_cost_coverage_multiple": selected_funding["long"]["funding_cost_coverage_multiple"],
         "selected_short_funding_cost_coverage_multiple": selected_funding["short"]["funding_cost_coverage_multiple"],
         "selection_method": breadth["selection_method"],
         "funding_used_as_eligibility_filter": True,
         "funding_used_in_sortino": False,
-        "funding_filter_rule": "long funding_rate < 0; short funding_rate > 0; projected current-rate carry across contract-specific settlements through the five-minute scheduled-poll grace >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
+        "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favorable funding, projected income strictly above the mean of fresh/in-window favorable funding-income opportunities on that side, and projected carry >= 1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
         "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
         "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
         "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
