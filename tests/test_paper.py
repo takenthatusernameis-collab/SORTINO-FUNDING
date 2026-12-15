@@ -757,6 +757,13 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 manifest["coverage_csv_sha256"],
                 hashlib.sha256(coverage_file.read_bytes()).hexdigest(),
             )
+            with coverage_file.open(newline="", encoding="utf-8") as handle:
+                coverage_rows = list(csv.DictReader(handle))
+            self.assertEqual(len(coverage_rows), 100)
+            self.assertIn("long_side_average_funding_income_rate", coverage_rows[0])
+            self.assertIn("short_side_average_funding_income_rate", coverage_rows[0])
+            self.assertIn("long_funding_income_above_side_average", coverage_rows[0])
+            self.assertIn("short_funding_income_above_side_average", coverage_rows[0])
             with (state_dir / "snapshots.csv").open(newline="", encoding="utf-8") as handle:
                 self.assertEqual(len(list(csv.DictReader(handle))), 1)
             self.assertIn("39.0 bp", (reports / "PAPER_STATUS.md").read_text())
@@ -837,6 +844,16 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(audit_manifest["funding_snapshots_checked"], 100)
             self.assertEqual(audit_manifest["funding_snapshots_timestamp_fresh"], 100)
             self.assertEqual(audit_manifest["funding_snapshots_stale"], 0)
+            self.assertEqual(audit_manifest["long_side_funding_income_sample_count"], 50)
+            self.assertEqual(audit_manifest["short_side_funding_income_sample_count"], 50)
+            self.assertGreater(
+                audit_manifest["selected_long_projected_funding_income_rate"],
+                audit_manifest["long_side_average_funding_income_rate"],
+            )
+            self.assertGreater(
+                audit_manifest["selected_short_projected_funding_income_rate"],
+                audit_manifest["short_side_average_funding_income_rate"],
+            )
             self.assertFalse(audit_manifest["portfolio_state_modified"])
 
 

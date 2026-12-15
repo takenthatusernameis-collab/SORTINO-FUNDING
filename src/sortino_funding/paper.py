@@ -1230,7 +1230,7 @@ def _build_reports(
     lines += [
         "",
         "## Interpretation boundary", "",
-        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
+        "This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only and alone establishes candidate queue priority (highest first for longs, lowest first for shorts, with no score-sign cutoff). Funding is a later eligibility filter: intended-side projected income must be strictly above the mean of fresh, in-window, directionally favourable opportunities on that side and independently cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). The projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. These thresholds are eligibility screens, not guaranteed returns. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.",
         "",
         "See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).",
     ]
@@ -1731,7 +1731,7 @@ def _run_daily_decision(
             "funding_snapshots_stale": funding_snapshots_stale,
             "data_status": (
                 "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR" if audit_only
-                else "DAILY_FUNDING_CARRY_HURDLE_NOT_MET"
+                else "DAILY_FUNDING_ELIGIBILITY_NOT_MET"
             ),
             "active_usdt_settled_perpetuals": len(instruments),
             "signal_ready": len(candidates),
@@ -1742,13 +1742,15 @@ def _run_daily_decision(
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
             "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
             "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
+            "selection_method": "Sortino-ranked candidate queue first; first side-favourable candidate strictly above the side-average projected income and independently clearing the 1.5x cost floor",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
             "long_side_average_funding_income_rate": funding_benchmark["long_side_average_funding_income_rate"],
             "short_side_average_funding_income_rate": funding_benchmark["short_side_average_funding_income_rate"],
             "long_side_funding_income_sample_count": funding_benchmark["long_side_funding_income_sample_count"],
             "short_side_funding_income_sample_count": funding_benchmark["short_side_funding_income_sample_count"],
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
-            "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across contract-specific settlements through the next scheduled-poll grace window >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
             "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
@@ -1783,23 +1785,30 @@ def _run_daily_decision(
         )
         projected = abs(float(diag["funding_rate_snapshot"])) * settlement_count
         coverage = projected / ROUND_TRIP_COST_RATE
-        correct_sign = (
-            float(diag["funding_rate_snapshot"]) < 0 if side == "long"
-            else float(diag["funding_rate_snapshot"]) > 0
+        funding_rate = float(diag["funding_rate_snapshot"])
+        correct_sign = funding_rate < 0 if side == "long" else funding_rate > 0
+        side_income = (-funding_rate if side == "long" else funding_rate) * settlement_count
+        side_average = diag[side + "_side_average_funding_income_rate"]
+        above_side_average = (
+            side_average is not None and side_income > float(side_average) + 1e-12
         )
         if (
             age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS
             or settlement_ms <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS
             or settlement_count <= 0 or not correct_sign
             or projected + 1e-12 < MIN_PROJECTED_FUNDING_RETURN_RATE
+            or not above_side_average
         ):
             raise PaperCycleError(
-                "Selected " + side + " funding snapshot no longer meets freshness, timing or carry threshold; retry next scheduled poll"
+                "Selected " + side + " funding snapshot no longer meets freshness, timing, "
+                "above-side-average income or cost-coverage requirements; retry next scheduled poll"
             )
         diag.update({
             "funding_snapshot_age_ms": age_ms,
             "expected_settlement_count": int(settlement_count),
             "projected_funding_return_rate": projected,
+            side + "_projected_funding_income_rate": side_income,
+            side + "_funding_income_above_side_average": True,
             "funding_cost_coverage_multiple": coverage,
         })
 
@@ -1911,8 +1920,6 @@ def _run_daily_decision(
             "short_funding_eligible": eligible_short_count,
             "selected_long_projected_funding_income_rate": funding_diagnostics[longs[0]["symbol"]]["long_projected_funding_income_rate"],
             "selected_short_projected_funding_income_rate": funding_diagnostics[shorts[0]["symbol"]]["short_projected_funding_income_rate"],
-            "long_side_average_funding_income_rate": funding_benchmark["long_side_average_funding_income_rate"],
-            "short_side_average_funding_income_rate": funding_benchmark["short_side_average_funding_income_rate"],
             "selected_longs": [longs[0]["symbol"]],
             "selected_shorts": [shorts[0]["symbol"]],
             "selected_long_price_sortino": _json_score(longs[0]["long_score"]),
@@ -1920,6 +1927,8 @@ def _run_daily_decision(
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
             "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
             "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
+            "selection_method": "Sortino-ranked candidate queue first; first side-favourable candidate strictly above the side-average projected income and independently clearing the 1.5x cost floor",
+            "funding_filter_rule": "rank by ordinary price-only Sortino first (descending long, ascending short); require side-favourable funding, projected income strictly above the mean of fresh/in-window favourable funding-income opportunities on that side, and projected carry >=1.5x estimated round-trip fee/slippage; no Sortino sign cutoff; 15-second entry/exit safety windows",
             "long_side_average_funding_income_rate": funding_benchmark["long_side_average_funding_income_rate"],
             "short_side_average_funding_income_rate": funding_benchmark["short_side_average_funding_income_rate"],
             "long_side_funding_income_sample_count": funding_benchmark["long_side_funding_income_sample_count"],
