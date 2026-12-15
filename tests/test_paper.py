@@ -609,16 +609,24 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(handle))), 1)
             self.assertIn("39.0 bp", (reports / "PAPER_STATUS.md").read_text())
 
+            # Simulate the metadata defect from the previous persisted version;
+            # a snapshot-only cycle must repair it without consuming another decision.
+            state["paths"]["inverse_vol"]["risk_match_multiplier"] = 0.0
+            (state_dir / "paper_state.json").write_text(json.dumps(state), encoding="utf-8")
             client.now += 300_000
             second = run_cycle(
                 market_data_dir=market, paper_state_dir=state_dir,
-                report_dir=reports, client=client, event_name="schedule",
+                report_dir=reports, client=client, event_name="push",
             )
             state_after = json.loads((state_dir / "paper_state.json").read_text())
             self.assertEqual(second["status"], "SNAPSHOT_ONLY")
             self.assertFalse(second["daily_decision_due"])
             self.assertEqual(client.instrument_calls, 1)
             self.assertEqual(state_after["last_processed_bar_ms"], decision_time)
+            self.assertAlmostEqual(
+                state_after["paths"]["inverse_vol"]["risk_match_multiplier"],
+                state_after["last_decision"]["risk_match_multiplier"], places=12,
+            )
             self.assertEqual(len(state_after["paths"]["equal"]["positions"]), 2)
             self.assertEqual(len(state_after["paths"]["inverse_vol"]["positions"]), 2)
             self.assertEqual(len((state_dir / "events.jsonl").read_text().splitlines()), event_count)
