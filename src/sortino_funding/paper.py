@@ -1196,6 +1196,23 @@ def run_cycle(
     state = _load_state(state_path)
     seen = _load_seen_events(events_path)
 
+    # Repair legacy inverse-vol metadata after a completed pair decision. The
+    # decision ledger is the authoritative source for the common risk-match scale.
+    inverse_state = state["paths"]["inverse_vol"]
+    prior_decision = state.get("last_decision") or {}
+    inverse_diagnostics = inverse_state.get("risk_diagnostics") or {}
+    if (
+        len(inverse_state.get("positions", [])) == 2
+        and inverse_diagnostics.get("scaled_inverse_vol_60d_return_stdev") is not None
+    ):
+        recorded_scale = prior_decision.get("risk_match_multiplier")
+        try:
+            recorded_scale = float(recorded_scale)
+        except (TypeError, ValueError):
+            recorded_scale = 0.0
+        if math.isfinite(recorded_scale) and recorded_scale > 0:
+            inverse_state["risk_match_multiplier"] = recorded_scale
+
     server_ms = client.server_time_ms()
     if server_ms <= 0:
         raise PaperCycleError("Invalid MEXC server clock")
