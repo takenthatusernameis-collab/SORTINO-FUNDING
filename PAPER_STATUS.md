@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-15T02:55:52Z
+**Last public-data cycle:** 2026-12-15T19:59:26Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last daily signal boundary:** 2026-12-15T00:00:00Z
 **Last completed daily candle open:** 2026-12-14T00:00:00Z
@@ -20,13 +20,13 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 106.48 | 108.34 |
-| Return since activation | 6.48 | 8.34 |
+| Current marked NAV (USDT) | 91.50 | 79.17 |
+| Return since activation | -8.50 | -20.83 |
 | Realized price P&L (USDT) | 1.81 | 1.55 |
 | Realized funding cash flow (USDT) | 0.02 | 0.02 |
 | Estimated costs (USDT) | 0.78 | 0.77 |
 | Cumulative traded notional (USDT) | 599.58 | 593.37 |
-| Maximum marked drawdown | -0.41% | -0.38% |
+| Maximum marked drawdown | -14.42% | -27.20% |
 | Open shadow positions | 2 | 2 |
 | Gross exposure multiple (x) | 2.00 | 2.60 |
 | Risk-match multiplier | 1.0000 | 1.3015 |
@@ -35,10 +35,12 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 106.78 | 108.64 |
-| 2.5 bp (+ 8 bp fee) | 106.63 | 108.49 |
-| 5.0 bp (+ 8 bp fee) | 106.48 | 108.34 |
-| 10.0 bp (+ 8 bp fee) | 106.19 | 108.05 |
+| 0.0 bp (+ 8 bp fee) | 91.80 | 79.47 |
+| 2.5 bp (+ 8 bp fee) | 91.65 | 79.32 |
+| 5.0 bp (+ 8 bp fee) | 91.50 | 79.17 |
+| 10.0 bp (+ 8 bp fee) | 91.20 | 78.88 |
+
+**Strategy rule revision:** The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision.
 
 ## Latest signal diagnostics
 
@@ -49,6 +51,8 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 - Selected long / short funding-rate snapshots: -0.000641 / 0.00067
 - Selected long / short projected settlement counts: 22 / 6
 - Selected long / short projected funding returns: 141.0 / 40.2 bp
+- Side-average projected funding income (long / short): not available
+- Directionally favorable funding-income samples (long / short): 0 / 0
 - Funding round-trip cost / minimum coverage hurdle: 26.0 / 39.0 bp (1.5x)
 - Selected long / short cost coverage: 5.42x / 1.55x
 - Daily funding-filtered ranking: highest daily price-only Sortino among negative-funding contracts whose projected daily funding covers at least 1.5x round-trip costs; lowest daily price-only Sortino among matching positive-funding contracts
@@ -151,6 +155,6 @@ Complete records: [append-only event ledger](https://github.com/takenthatusernam
 
 ## Interpretation boundary
 
-This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
+This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only and alone establishes candidate queue priority (highest first for longs, lowest first for shorts, with no score-sign cutoff). Funding is a later eligibility filter: intended-side projected income must be strictly above the mean of fresh, in-window, directionally favourable opportunities on that side and independently cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). The projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. These thresholds are eligibility screens, not guaranteed returns. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
 
 See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).
