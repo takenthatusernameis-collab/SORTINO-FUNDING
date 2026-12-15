@@ -20,3 +20,5 @@ Retry regression validation after applying JSON-safe Sortino serialization to bo
 Retry regression validation after anchoring first-execution activation metadata to the actual daily execution clock. Push remains snapshot-only; no portfolio rebalance is permitted.
 
 Funding carry strategy v5 validation: verify contract-specific funding lookup, 1.5x round-trip cost coverage, 39 bp projected daily carry, and the five-minute scheduled-poll grace. This push event is snapshot-only and must preserve every existing paper position and the append-only ledger; only the scheduled daily event may rebalance.
+
+Funding carry strategy v5 regression retry: verify immutable funding snapshot status is shared safely across independent long and short scans. Keep this push-triggered run snapshot-only; preserve all existing positions and ledger entries.
