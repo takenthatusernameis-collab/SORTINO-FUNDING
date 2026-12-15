@@ -1,3 +1,0 @@
-One-time read-only audit request.
-Refresh the full MEXC active cross-margin USDT perpetual universe, all completed daily price-Sortino coverage, and current per-contract funding-rate coverage.
-Do not open, close, or rebalance paper positions. Do not modify the paper account state or trade/event journal.
