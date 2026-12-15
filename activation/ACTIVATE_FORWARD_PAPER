@@ -26,3 +26,5 @@ Funding carry strategy v5 regression retry: verify immutable funding snapshot st
 Indirect workflow-trigger validation: run the current regression suite, public-data snapshot, persistence and report publication through the existing main-branch push trigger. This event is snapshot-only; do not rebalance, consume the daily watermark, change the five-minute schedule, or access private/live trading functionality.
 
 Post-transition validation: run the regression suite and a snapshot-only paper cycle to publish the corrected inverse-volatility risk-match multiplier. The daily watermark is already consumed; this push must not rebalance or alter positions.
+
+Post-transition metadata repair validation: run tests and snapshot-only cycle; preserve the already-open two-position portfolios and consumed daily watermark. Do not rebalance.
