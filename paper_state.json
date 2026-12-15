@@ -5,7 +5,7 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797303323445,
+  "last_cycle_at_ms": 1797303352391,
   "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1797292800000,
@@ -44,7 +44,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1797292800000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1797303323445,
+  "last_snapshot_at_ms": 1797303352391,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -89,9 +89,9 @@
       "costs": 0.7794555786125269,
       "funding_pnl": 0.024157192982456187,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 106.923586923434,
-      "last_unrealized_pnl": 5.866034432617358,
-      "max_drawdown": -0.0025999999999999357,
+      "last_nav": 106.4849630133729,
+      "last_unrealized_pnl": 5.427410522556263,
+      "max_drawdown": -0.004102218441055405,
       "peak_nav": 106.923586923434,
       "positions": [
         {
@@ -121,9 +121,9 @@
       "costs": 0.7713823657974438,
       "funding_pnl": 0.016289385417217958,
       "gross_exposure_multiple": 2.6029735020448506,
-      "last_nav": 108.75476457514313,
-      "last_unrealized_pnl": 7.957216557398386,
-      "max_drawdown": -0.002158163421557946,
+      "last_nav": 108.34423647293022,
+      "last_unrealized_pnl": 7.546688455185473,
+      "max_drawdown": -0.0037748056723460044,
       "peak_nav": 108.75476457514313,
       "positions": [
         {
@@ -162,7 +162,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4",
   "schema_version": 1,
-  "snapshot_count": 14,
+  "snapshot_count": 15,
   "strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "strategy_migration_time_utc": "2026-12-15T00:01:22Z"
 }
