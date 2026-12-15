@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-12-14T21:32:37Z",
+  "captured_at_utc": "2026-12-15T02:16:23Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1101,
   "instruments": [
@@ -19349,5 +19349,7 @@
       "symbol": "ZTSSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     }
-  ]
+  ],
+  "signal_bar_open_utc": "2026-12-14T00:00:00Z",
+  "signal_interval": "Day1"
 }
