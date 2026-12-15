@@ -1633,6 +1633,7 @@ def _run_daily_decision(
             "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+            "portfolio_state_modified": False,
         })
         if audit_only:
             return "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR"
