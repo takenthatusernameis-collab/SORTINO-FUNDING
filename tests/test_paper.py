@@ -586,6 +586,10 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertAlmostEqual(
                 state["paths"]["inverse_vol"]["risk_diagnostics"]["risk_match_error_pct"], 0.0, places=10
             )
+            self.assertAlmostEqual(
+                state["paths"]["inverse_vol"]["risk_match_multiplier"],
+                state["last_decision"]["risk_match_multiplier"], places=12,
+            )
             event_count = len((state_dir / "events.jsonl").read_text().splitlines())
             self.assertEqual(event_count, 5)
             self.assertTrue((market / "data" / "candles" / "S000_USDT.csv").exists())
