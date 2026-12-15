@@ -122,6 +122,37 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertTrue(diagnostics["S003"]["short_funding_eligible"])
         self.assertEqual(diagnostics["S003"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
 
+    def test_short_scan_uses_immutable_snapshot_after_long_side_failure(self):
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"S{i:03d}", "long_score": float(i), "short_score": -float(i)}
+            for i in range(100)
+        ]
+        def lookup(symbol):
+            index = int(symbol[1:])
+            rate = -0.0014 if index == 40 else 0.0014 if index == 50 else 0.0
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertEqual(longs[0]["symbol"], "S040")
+        self.assertEqual(shorts[0]["symbol"], "S050")
+        self.assertEqual(
+            diagnostics["S050"]["long_funding_filter_status"],
+            "FUNDING_SIGN_NOT_NEGATIVE_FOR_LONG",
+        )
+        self.assertEqual(
+            diagnostics["S050"]["short_funding_filter_status"],
+            "SHORT_FUNDING_CARRY_ELIGIBLE",
+        )
+        self.assertEqual(
+            diagnostics["S050"]["funding_snapshot_status"],
+            "FUNDING_SNAPSHOT_READY",
+        )
+
     def test_nonzero_but_economically_small_funding_is_rejected(self):
         now = 1_800_000_000_000
         deadline = now + DAY_MS
@@ -201,7 +232,7 @@ class SortinoSignalTests(unittest.TestCase):
         def lookup(symbol):
             index = int(symbol[1:])
             timestamp = now - 600_000 if index == 0 else now
-            next_settle = deadline + 60_000 if index == 1 else now + 60 * 60 * 1000
+            next_settle = deadline + 6 * 60_000 if index == 1 else now + 60 * 60 * 1000
             rate = -0.001 if index == 0 else 0.001 if index == 1 else 0.0
             return {
                 "symbol": symbol, "funding_rate": rate, "timestamp_ms": timestamp,
