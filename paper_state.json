@@ -5,8 +5,8 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797301706441,
-  "last_cycle_status": "DAILY_DECISION_COMPLETE",
+  "last_cycle_at_ms": 1797301859476,
+  "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1797292800000,
     "decision_time_utc": "2026-12-15T00:00:00Z",
@@ -44,7 +44,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1797292800000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1797301706441,
+  "last_snapshot_at_ms": 1797301859476,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -89,10 +89,10 @@
       "costs": 0.7794555786125269,
       "funding_pnl": 0.024157192982456187,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 101.50627423320239,
-      "last_unrealized_pnl": 0.4487217423857428,
+      "last_nav": 101.56764244147902,
+      "last_unrealized_pnl": 0.5100899506623752,
       "max_drawdown": -0.0025999999999999357,
-      "peak_nav": 101.50627423320239,
+      "peak_nav": 101.56764244147902,
       "positions": [
         {
           "entry_notional": 101.32098705716528,
@@ -121,8 +121,8 @@
       "costs": 0.7713823657974438,
       "funding_pnl": 0.016289385417217958,
       "gross_exposure_multiple": 2.6029735020448506,
-      "last_nav": 101.61523836667293,
-      "last_unrealized_pnl": 0.8176903489281755,
+      "last_nav": 101.48947989230112,
+      "last_unrealized_pnl": 0.6919318745563708,
       "max_drawdown": -0.002158163421557946,
       "peak_nav": 101.61523836667293,
       "positions": [
@@ -162,7 +162,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-sign-filter-single-perpetual-v4",
   "schema_version": 1,
-  "snapshot_count": 11,
+  "snapshot_count": 12,
   "strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "strategy_migration_time_utc": "2026-12-15T00:01:22Z"
 }
