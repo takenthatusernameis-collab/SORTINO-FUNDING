@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-15T00:01:23Z
+**Last public-data cycle:** 2026-12-15T00:23:58Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last daily signal boundary:** not yet processed
 **Last completed daily candle open:** not yet processed
@@ -20,8 +20,8 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 100.89 | 100.82 |
-| Return since activation | 0.89 | 0.82 |
+| Current marked NAV (USDT) | 101.21 | 101.08 |
+| Return since activation | 1.21 | 1.08 |
 | Realized price P&L (USDT) | 0.00 | 0.00 |
 | Realized funding cash flow (USDT) | 0.00 | 0.00 |
 | Estimated costs (USDT) | 0.26 | 0.22 |
@@ -35,10 +35,10 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 100.99 | 100.91 |
-| 2.5 bp (+ 8 bp fee) | 100.94 | 100.86 |
-| 5.0 bp (+ 8 bp fee) | 100.89 | 100.82 |
-| 10.0 bp (+ 8 bp fee) | 100.79 | 100.74 |
+| 0.0 bp (+ 8 bp fee) | 101.31 | 101.16 |
+| 2.5 bp (+ 8 bp fee) | 101.26 | 101.12 |
+| 5.0 bp (+ 8 bp fee) | 101.21 | 101.08 |
+| 10.0 bp (+ 8 bp fee) | 101.11 | 101.00 |
 
 **Strategy transition:** the prior book remains open until the first scheduled workflow after a completed daily close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the two-contract funding-filtered book is opened.
 
