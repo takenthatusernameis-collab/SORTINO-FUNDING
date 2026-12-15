@@ -70,7 +70,7 @@ The portfolio holds at most one USDT perpetual long and one USDT perpetual short
 ## Operational guardrails
 
 - Scope: SORTINO-FUNDING only. No changes to other repositories, schedulers, cron services or automations.
-- Scheduling: retain the existing five-minute GitHub Actions cron. No new scheduler and no schedule change.
+- Scheduling: retain five-minute GitHub Actions polling, phase-offset to minute 1 (`1-59/5 * * * *`) after repeated absence of scheduled runs. Keep the five-minute cadence; do not introduce an external scheduler.
 - Safety: public market data only; no private keys, live orders, wallet access or testnet.
 - Reproducibility: preserve signal snapshots, candidate eligibility diagnostics, current funding snapshot values, next settlement timestamps and decision manifests.
 - Failure handling: partial current-universe candle acquisition, insufficient price breadth, funding lookup errors, no candidate clearing the 39 bp projected carry hurdle, missing selected execution marks, or incomplete outgoing funding pagination must not advance financial state. Lack of a qualified side leaves the current book untouched and retries on a later scheduled poll.
