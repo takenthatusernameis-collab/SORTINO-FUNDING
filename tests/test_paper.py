@@ -699,6 +699,31 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertIn("Drawdown", (reports / "equal_exposure_equity_curve.svg").read_text())
             self.assertIn("Drawdown", (reports / "inverse_volatility_equity_curve.svg").read_text())
 
+            # The diagnostic run must refresh the whole universe without touching
+            # paper positions, events, or the persisted paper account.
+            state_before_audit = (state_dir / "paper_state.json").read_bytes()
+            events_before_audit = (state_dir / "events.jsonl").read_bytes()
+            audit = run_cycle(
+                market_data_dir=market, paper_state_dir=state_dir,
+                report_dir=reports, client=client, event_name="push",
+                funding_coverage_audit_only=True,
+            )
+            self.assertEqual(audit["status"], "FUNDING_COVERAGE_AUDIT_ONLY_COMPLETE")
+            self.assertTrue(audit["funding_coverage_audit_only"])
+            self.assertFalse(audit["portfolio_state_modified"])
+            self.assertEqual((state_dir / "paper_state.json").read_bytes(), state_before_audit)
+            self.assertEqual((state_dir / "events.jsonl").read_bytes(), events_before_audit)
+            audit_manifest = json.loads(
+                (market / "data" / "universe" / "latest_manifest.json").read_text()
+            )
+            self.assertEqual(audit_manifest["data_status"], "FUNDING_COVERAGE_AUDIT_ONLY_COMPLETE")
+            self.assertEqual(audit_manifest["active_usdt_settled_perpetuals"], 100)
+            self.assertEqual(audit_manifest["signal_ready"], 100)
+            self.assertEqual(audit_manifest["funding_snapshots_checked"], 100)
+            self.assertEqual(audit_manifest["funding_snapshots_timestamp_fresh"], 100)
+            self.assertEqual(audit_manifest["funding_snapshots_stale"], 0)
+            self.assertFalse(audit_manifest["portfolio_state_modified"])
+
 
 if __name__ == "__main__":
     unittest.main()
