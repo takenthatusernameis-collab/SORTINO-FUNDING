@@ -126,7 +126,7 @@ def build_signal(
 def select_portfolio(
     candidates: list[dict[str, Any]],
     funding_lookup: Any,
-    execution_time_ms: int,
+    reference_time_ms: int,
     next_decision_time_ms: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Select the top/ bottom price-Sortino assets that clear a cost-covered funding hurdle.
@@ -183,10 +183,10 @@ def select_portfolio(
             cycle_hours = int(details["collect_cycle_hours"])
             if not math.isfinite(rate) or cycle_hours <= 0 or cycle_hours > 24 or next_settle <= 0 or stamp <= 0:
                 raise PaperCycleError("Invalid funding-rate metadata for " + symbol)
-            age_ms = execution_time_ms - stamp
+            age_ms = reference_time_ms - stamp
             if age_ms < -30_000 or age_ms > MARK_MAX_AGE_MS:
                 common_status = "STALE_FUNDING_RATE_SNAPSHOT"
-            elif next_settle <= execution_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
+            elif next_settle <= reference_time_ms + FUNDING_SETTLEMENT_SAFETY_MS:
                 common_status = "NEXT_SETTLEMENT_WITHIN_ENTRY_SAFETY_WINDOW"
             elif next_settle > next_decision_time_ms + FUNDING_REBALANCE_GRACE_MS - FUNDING_EXIT_SAFETY_MS:
                 common_status = "NO_SETTLEMENT_BEFORE_NEXT_DAILY_REBALANCE"
@@ -238,16 +238,16 @@ def select_portfolio(
         diag["funding_filter_status"] = status
         return False
 
+    # Evaluate both funding directions for the entire signal-ready cross-section.
+    # The first eligible item in each sorted list remains the selected contract.
     selected_long = None
     for item in long_ranked:
-        if assess(item, "long"):
+        if assess(item, "long") and selected_long is None:
             selected_long = item
-            break
     selected_short = None
     for item in short_ranked:
-        if assess(item, "short"):
+        if assess(item, "short") and selected_short is None:
             selected_short = item
-            break
 
     if selected_long is None or selected_short is None:
         return [], [], diagnostics
@@ -1179,8 +1179,9 @@ def run_cycle(
     client: MEXCPublicClient | None = None,
     event_name: str = "manual",
     allow_manual_daily_decision: bool = False,
+    funding_coverage_audit_only: bool = False,
 ) -> dict[str, Any]:
-    """Run a mark cycle; scheduled polls or a one-time explicit push may consume a daily close."""
+    """Run a mark cycle or a read-only full-universe funding coverage audit."""
     market_root = Path(market_data_dir)
     state_root = Path(paper_state_dir)
     report_root = Path(report_dir)
@@ -1252,6 +1253,25 @@ def run_cycle(
         event_name, int(state.get("last_processed_bar_ms", 0)), decision_time_ms,
         allow_manual_daily_decision=allow_manual_daily_decision,
     )
+    if funding_coverage_audit_only:
+        cycle_status = _run_daily_decision(
+            client, state, market_data, events_path, seen,
+            decision_time_ms, latest_complete_bar_open_ms, audit_only=True,
+        )
+        manifest_path = market_data / "universe" / "latest_manifest.json"
+        audit_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return {
+            "status": cycle_status,
+            "event_name": event_name,
+            "server_time_utc": utc_string(server_ms),
+            "latest_completed_daily_bar_open_utc": utc_string(latest_complete_bar_open_ms),
+            "daily_decision_time_utc": utc_string(decision_time_ms),
+            "daily_decision_due": False,
+            "funding_coverage_audit_only": True,
+            "portfolio_state_modified": False,
+            "funding_coverage": audit_manifest,
+        }
+
     if daily_due:
         cycle_status = _run_daily_decision(
             client, state, market_data, events_path, seen,
@@ -1311,6 +1331,7 @@ def run_cycle(
 def _run_daily_decision(
     client: MEXCPublicClient, state: dict[str, Any], market_data: Path,
     events_path: Path, seen: set[str], decision_time_ms: int, latest_bar_open_ms: int,
+    audit_only: bool = False,
 ) -> str:
     """Rebalance on an eligible scheduled poll or explicit one-time operator override."""
     instruments = client.instruments()
@@ -1512,11 +1533,45 @@ def _run_daily_decision(
             funding_cache[symbol] = client.funding_rate(symbol)
         return funding_cache[symbol]
 
+    funding_scan_started_time_ms = client.server_time_ms()
+    if funding_scan_started_time_ms <= 0:
+        raise PaperCycleError("Invalid MEXC server clock at daily funding scan start")
+    print(
+        "[funding-scan] collecting current funding for all "
+        + str(len(candidates)) + " Sortino-ready contracts",
+        flush=True,
+    )
+    for scan_index, item in enumerate(candidates, start=1):
+        funding_lookup(item["symbol"])
+        if scan_index % 100 == 0 or scan_index == len(candidates):
+            print(
+                "[funding-scan] fetched " + str(scan_index) + "/" + str(len(candidates)),
+                flush=True,
+            )
+    # Funding endpoint timestamps are MEXC system timestamps. Take the comparison
+    # clock after the serial scan so later responses are not falsely classified as
+    # future-dated relative to a clock captured before those requests were made.
     funding_scan_time_ms = client.server_time_ms()
-    if funding_scan_time_ms <= 0:
-        raise PaperCycleError("Invalid MEXC server clock at daily funding selection")
+    if funding_scan_time_ms <= 0 or funding_scan_time_ms < funding_scan_started_time_ms:
+        raise PaperCycleError("Invalid MEXC server clock at daily funding scan completion")
+    funding_scan_duration_ms = funding_scan_time_ms - funding_scan_started_time_ms
+    print(
+        "[funding-scan] complete in " + str(funding_scan_duration_ms)
+        + " ms; validating against the completion-time MEXC clock",
+        flush=True,
+    )
     longs, shorts, funding_diagnostics = select_portfolio(
         candidates, funding_lookup, funding_scan_time_ms, decision_time_ms + DAY_MS,
+    )
+    funding_snapshots_checked = len(funding_cache)
+    funding_snapshots_timestamp_fresh = sum(
+        1 for diag in funding_diagnostics.values()
+        if diag["funding_snapshot_age_ms"] is not None
+        and -30_000 <= int(diag["funding_snapshot_age_ms"]) <= MARK_MAX_AGE_MS
+    )
+    funding_snapshots_stale = sum(
+        1 for diag in funding_diagnostics.values()
+        if diag["funding_snapshot_status"] == "STALE_FUNDING_RATE_SNAPSHOT"
     )
     for item in candidates:
         diag = funding_diagnostics[item["symbol"]]
@@ -1545,14 +1600,28 @@ def _run_daily_decision(
         coverage_sha256 = write_coverage_snapshot()
         long_examined = sum(1 for x in funding_diagnostics.values() if x["long_funding_filter_status"] != "NOT_CHECKED")
         short_examined = sum(1 for x in funding_diagnostics.values() if x["short_funding_filter_status"] != "NOT_CHECKED")
+        long_eligible = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
+        short_eligible = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
         _atomic_json(universe_dir / "latest_manifest.json", {
             "captured_at_utc": utc_string(funding_scan_time_ms),
             "signal_interval": "Day1",
             "signal_bar_open_utc": utc_string(latest_bar_open_ms),
             "signal_boundary_utc": utc_string(decision_time_ms),
             "funding_snapshot_time_utc": utc_string(funding_scan_time_ms),
-            "data_status": "DAILY_FUNDING_CARRY_HURDLE_NOT_MET",
+            "funding_scan_started_at_utc": utc_string(funding_scan_started_time_ms),
+            "funding_scan_completed_at_utc": utc_string(funding_scan_time_ms),
+            "funding_scan_duration_ms": funding_scan_duration_ms,
+            "funding_snapshots_checked": funding_snapshots_checked,
+            "funding_snapshots_timestamp_fresh": funding_snapshots_timestamp_fresh,
+            "funding_snapshots_stale": funding_snapshots_stale,
+            "data_status": (
+                "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR" if audit_only
+                else "DAILY_FUNDING_CARRY_HURDLE_NOT_MET"
+            ),
+            "active_usdt_settled_perpetuals": len(instruments),
             "signal_ready": len(candidates),
+            "long_funding_eligible": long_eligible,
+            "short_funding_eligible": short_eligible,
             "long_funding_candidates_examined": long_examined,
             "short_funding_candidates_examined": short_examined,
             "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
@@ -1561,9 +1630,12 @@ def _run_daily_decision(
             "funding_used_as_eligibility_filter": True,
             "funding_used_in_sortino": False,
             "funding_filter_rule": "long current funding < 0; short current funding > 0; projected funding across contract-specific settlements through the next scheduled-poll grace window >= 1.5x estimated round-trip fee/slippage; 15-second entry/exit safety windows",
+            "universe_snapshot_sha256": universe_sha256,
             "coverage_csv_sha256": coverage_sha256,
             "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
         })
+        if audit_only:
+            return "FUNDING_COVERAGE_AUDIT_ONLY_NO_QUALIFIED_PAIR"
         raise PaperCycleError(
             "Daily rebalance skipped: no contract on each side cleared the projected funding carry hurdle; " +
             str(long_examined) + " long-ranked and " + str(short_examined) +
@@ -1644,6 +1716,7 @@ def _run_daily_decision(
             "symbol", "daily_bar_open_ms", "daily_price_sortino",
             "long_price_sortino_rank", "short_price_sortino_rank",
             "current_funding_rate", "funding_snapshot_timestamp_ms", "funding_snapshot_status",
+            "funding_snapshot_age_ms",
             "next_funding_timestamp_ms", "collect_cycle_hours",
             "expected_settlement_count", "projected_funding_return_rate",
             "round_trip_cost_rate", "minimum_projected_funding_return_rate",
@@ -1665,6 +1738,7 @@ def _run_daily_decision(
                 "current_funding_rate": diag["funding_rate_snapshot"] if diag["funding_rate_snapshot"] is not None else "",
                 "funding_snapshot_timestamp_ms": diag["funding_snapshot_timestamp_ms"] if diag["funding_snapshot_timestamp_ms"] is not None else "",
                 "funding_snapshot_status": diag["funding_snapshot_status"],
+                "funding_snapshot_age_ms": diag["funding_snapshot_age_ms"] if diag["funding_snapshot_age_ms"] is not None else "",
                 "next_funding_timestamp_ms": diag["next_funding_timestamp_ms"] if diag["next_funding_timestamp_ms"] is not None else "",
                 "collect_cycle_hours": diag["collect_cycle_hours"] if diag["collect_cycle_hours"] is not None else "",
                 "expected_settlement_count": diag["expected_settlement_count"],
@@ -1680,6 +1754,45 @@ def _run_daily_decision(
                 "volatility_30d": item["volatility_30d"],
                 "selected_side": coverage_by_symbol[item["symbol"]]["selected_side"],
             })
+
+    if audit_only:
+        eligible_long_count = sum(1 for x in funding_diagnostics.values() if x["long_funding_eligible"])
+        eligible_short_count = sum(1 for x in funding_diagnostics.values() if x["short_funding_eligible"])
+        _atomic_json(universe_dir / "latest_manifest.json", {
+            "captured_at_utc": utc_string(execution_time_ms),
+            "signal_interval": "Day1",
+            "signal_bar_open_utc": utc_string(latest_bar_open_ms),
+            "signal_boundary_utc": utc_string(decision_time_ms),
+            "funding_snapshot_time_utc": utc_string(funding_scan_time_ms),
+            "funding_scan_started_at_utc": utc_string(funding_scan_started_time_ms),
+            "funding_scan_completed_at_utc": utc_string(funding_scan_time_ms),
+            "funding_scan_duration_ms": funding_scan_duration_ms,
+            "funding_snapshots_checked": funding_snapshots_checked,
+            "funding_snapshots_timestamp_fresh": funding_snapshots_timestamp_fresh,
+            "funding_snapshots_stale": funding_snapshots_stale,
+            "data_status": "FUNDING_COVERAGE_AUDIT_ONLY_COMPLETE",
+            "active_usdt_settled_perpetuals": len(instruments),
+            "signal_ready": len(candidates),
+            "candle_api_errors": candle_errors,
+            "long_funding_eligible": eligible_long_count,
+            "short_funding_eligible": eligible_short_count,
+            "selected_longs": [longs[0]["symbol"]],
+            "selected_shorts": [shorts[0]["symbol"]],
+            "selected_long_price_sortino": _json_score(longs[0]["long_score"]),
+            "selected_short_price_sortino": _json_score(shorts[0]["long_score"]),
+            "minimum_projected_funding_return_rate": MIN_PROJECTED_FUNDING_RETURN_RATE,
+            "round_trip_cost_rate": ROUND_TRIP_COST_RATE,
+            "funding_cost_coverage_multiple": FUNDING_COST_COVERAGE_MULTIPLE,
+            "funding_used_as_eligibility_filter": True,
+            "funding_used_in_sortino": False,
+            "universe_snapshot_sha256": universe_sha256,
+            "coverage_csv_sha256": coverage_sha256,
+            "coverage_snapshot": str(coverage_snapshot_path.relative_to(market_data)),
+            "signal_snapshot": str(signal_path.relative_to(market_data)),
+            "signal_snapshot_sha256": hashlib.sha256(signal_path.read_bytes()).hexdigest(),
+            "portfolio_state_modified": False,
+        })
+        return "FUNDING_COVERAGE_AUDIT_ONLY_COMPLETE"
 
     selected_symbols = {x["symbol"] for x in (longs + shorts)}
     execution_symbols = held_symbols | selected_symbols
@@ -1912,6 +2025,12 @@ def _run_daily_decision(
         "data_status": "DAILY_DECISION_COMPLETE",
         "active_usdt_settled_perpetuals": len(instruments),
         "signal_ready": len(candidates),
+        "funding_scan_started_at_utc": utc_string(funding_scan_started_time_ms),
+        "funding_scan_completed_at_utc": utc_string(funding_scan_time_ms),
+        "funding_scan_duration_ms": funding_scan_duration_ms,
+        "funding_snapshots_checked": funding_snapshots_checked,
+        "funding_snapshots_timestamp_fresh": funding_snapshots_timestamp_fresh,
+        "funding_snapshots_stale": funding_snapshots_stale,
         "candle_api_errors": candle_errors,
         "long_funding_eligible": eligible_long_count,
         "short_funding_eligible": eligible_short_count,
