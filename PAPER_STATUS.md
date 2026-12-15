@@ -1,46 +1,63 @@
 # Sortino Funding — Forward Paper Status
 
-**Status:** SNAPSHOT_ONLY
+**Status:** DAILY_DECISION_COMPLETE
 
-**Last public-data cycle:** 2026-12-15T00:52:27Z
+**Last public-data cycle:** 2026-12-15T02:28:26Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
-**Last daily signal boundary:** not yet processed
-**Last completed daily candle open:** not yet processed
-**Last paper execution:** not yet executed
-**Daily signal-to-execution delay:** not available
-**Last processed daily close:** not yet processed
+**Last daily signal boundary:** 2026-12-15T00:00:00Z
+**Last completed daily candle open:** 2026-12-14T00:00:00Z
+**Last paper execution:** 2026-12-15T02:25:41Z
+**Daily signal-to-execution delay:** 2.43 hours
+**Last processed daily close:** 2026-12-15T00:00:00Z
 **Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Day1 close
 **Marking:** COMPLETE
 
 ## Strategy
 
-Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Rank the long pool by highest Sortino and the short pool by lowest ordinary-return Sortino. A long requires negative current funding and a short requires positive current funding. The current funding rate is projected across the remaining contract-specific settlements through five minutes after the next daily close, less the exit safety buffer, reflecting the first scheduled rebalance poll; projected carry must be at least 1.5x the estimated entry-plus-exit friction. With the base 8 bp fee and 5 bp slippage per action, round-trip friction is 26 bp and the minimum projected funding return is 39 bp per daily holding window. This uses the current rate as a constant-rate scenario, not a guarantee of future settlements. Funding is not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.
+Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Rank the long pool by highest Sortino and the short pool by lowest ordinary-return Sortino. A long requires negative current funding and a short requires positive current funding. The current funding rate is projected across the remaining contract-specific settlements through five minutes after the next daily close, less the exit safety buffer, reflecting the first scheduled rebalance poll; projected carry must be at least 1.5x the estimated entry-plus-exit friction. With the base 8 bp fee and 5 bp slippage per action, round-trip friction is 26 bp and the minimum projected funding return is 39 bp per daily holding window. This uses the current rate as a constant-rate scenario, not a guarantee of future settlements. Funding is not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is normally taken by the first scheduled five-minute workflow after a completed MEXC Day1 candle; a single explicitly authorized push may trigger the same decision using the latest completed candle and actual execution marks. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.
 
 ## Portfolio paths
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 101.26 | 101.20 |
-| Return since activation | 1.26 | 1.20 |
-| Realized price P&L (USDT) | 0.00 | 0.00 |
-| Realized funding cash flow (USDT) | 0.00 | 0.00 |
-| Estimated costs (USDT) | 0.26 | 0.22 |
-| Cumulative traded notional (USDT) | 200.00 | 166.01 |
+| Current marked NAV (USDT) | 101.51 | 101.62 |
+| Return since activation | 1.51 | 1.62 |
+| Realized price P&L (USDT) | 1.81 | 1.55 |
+| Realized funding cash flow (USDT) | 0.02 | 0.02 |
+| Estimated costs (USDT) | 0.78 | 0.77 |
+| Cumulative traded notional (USDT) | 599.58 | 593.37 |
 | Maximum marked drawdown | -0.26% | -0.22% |
-| Open shadow positions | 570 | 570 |
-| Gross exposure multiple (x) | 2.00 | 1.66 |
-| Risk-match multiplier | 1.0000 | 0.8301 |
+| Open shadow positions | 2 | 2 |
+| Gross exposure multiple (x) | 2.00 | 2.60 |
+| Risk-match multiplier | 1.0000 | 0.0000 |
 
 ## Cost sensitivity
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 101.36 | 101.28 |
-| 2.5 bp (+ 8 bp fee) | 101.31 | 101.24 |
-| 5.0 bp (+ 8 bp fee) | 101.26 | 101.20 |
-| 10.0 bp (+ 8 bp fee) | 101.16 | 101.11 |
+| 0.0 bp (+ 8 bp fee) | 101.81 | 101.91 |
+| 2.5 bp (+ 8 bp fee) | 101.66 | 101.76 |
+| 5.0 bp (+ 8 bp fee) | 101.51 | 101.62 |
+| 10.0 bp (+ 8 bp fee) | 101.21 | 101.32 |
 
-**Strategy transition:** the prior book remains open until the first scheduled workflow after a completed daily close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the two-contract funding-filtered book is opened.
+## Latest signal diagnostics
+
+- Signal-ready contracts: 955
+- Long / short selections: 1 / 1
+- Excluded for candle readiness/errors: 146
+- Funding candidates examined (long / short): 29 / 955
+- Selected long / short funding-rate snapshots: -0.000641 / 0.00067
+- Selected long / short projected settlement counts: 22 / 6
+- Selected long / short projected funding returns: 141.0 / 40.2 bp
+- Funding round-trip cost / minimum coverage hurdle: 26.0 / 39.0 bp (1.5x)
+- Selected long / short cost coverage: 5.42x / 1.55x
+- Daily funding-filtered ranking: highest daily price-only Sortino among negative-funding contracts whose projected daily funding covers at least 1.5x round-trip costs; lowest daily price-only Sortino among matching positive-funding contracts
+- Selected long / short contracts: ['BTW_USDT'] / ['FIGHT_USDT']
+- Inverse-volatility common leverage multiplier: 1.301487x
+- Equal-path 60-day portfolio return stdev target: 0.38742436
+- Inverse-volatility 60-day stdev before common leverage: 0.29767830
+- Inverse-volatility 60-day stdev after common leverage: 0.38742436
+- Absolute risk-match error: 0.000000%
 
 ## Equity curves
 
@@ -52,37 +69,37 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Measure | Value |
 |---|---:|
-| Open positions (long / short) | 285 / 285 |
-| Long entry notional (USDT) | 100.0000 |
-| Short entry notional (USDT) | 100.0000 |
+| Open positions (long / short) | 1 / 1 |
+| Long entry notional (USDT) | 101.3210 |
+| Short entry notional (USDT) | 101.3210 |
 | Net entry exposure (USDT) | 0.0000 |
-| Gross entry exposure (USDT) | 200.0000 |
+| Gross entry exposure (USDT) | 202.6420 |
 | Gross entry exposure / initial NAV | 2.0000x |
 | Net target weight / initial NAV | 0.0000x |
-| Largest position (USDT / % NAV) | 0.3509 / 0.3509% |
-| Average position entry notional (USDT) | 0.3509 |
+| Largest position (USDT / % NAV) | 101.3210 / 100.0000% |
+| Average position entry notional (USDT) | 101.3210 |
 
 #### Trade history
 
-Ledger totals for this path: **570 open**, **0 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
+Ledger totals for this path: **2 open**, **570 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
 
 | Entry UTC | Exit UTC | Symbol | Side | Status | Entry price | Entry notional (USDT) | Exit price | Net realized P&L (USDT) |
 |---|---|---|---|---|---:|---:|---:|---:|
-| 2026-12-14T21:37:37Z | — | 0G_USDT | short | OPEN | 0.0764 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | 1000000BABYDOGE_USDT | short | OPEN | 0.0002042 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | 1INCH_USDT | short | OPEN | 0.04661 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | 2Z_USDT | short | OPEN | 0.01281 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | AALSTOCK_USDT | long | OPEN | 12.742 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | AAPLSTOCK_USDT | long | OPEN | 333.17 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ABNBSTOCK_USDT | long | OPEN | 185.95 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ABTSTOCK_USDT | long | OPEN | 103.61 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ACH_USDT | short | OPEN | 0.00283 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ACNSTOCK_USDT | long | OPEN | 234.86 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ACT_USDT | long | OPEN | 0.007428 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ACU_USDT | long | OPEN | 0.09026 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | ADA_USDT | short | OPEN | 0.1194 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | AEON1_USDT | short | OPEN | 0.01178 | 0.3509 | — | — |
-| 2026-12-14T21:37:37Z | — | AERO_USDT | short | OPEN | 0.3283 | 0.3509 | — | — |
+| 2026-12-15T02:25:41Z | — | BTW_USDT | long | OPEN | 3.8511 | 101.3210 | — | — |
+| 2026-12-15T02:25:41Z | — | FIGHT_USDT | short | OPEN | 0.042946 | 101.3210 | — | — |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | 0G_USDT | short | CLOSED | 0.0764 | 0.3509 | 0.0739 | 0.0106 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | 1000000BABYDOGE_USDT | short | CLOSED | 0.0002042 | 0.3509 | 0.0002003 | 0.0058 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | 1INCH_USDT | short | CLOSED | 0.04661 | 0.3509 | 0.04552 | 0.0073 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | 2Z_USDT | short | CLOSED | 0.01281 | 0.3509 | 0.01237 | 0.0112 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | AALSTOCK_USDT | long | CLOSED | 12.742 | 0.3509 | 12.708 | -0.0018 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | AAPLSTOCK_USDT | long | CLOSED | 333.17 | 0.3509 | 333.26 | -0.0008 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ABNBSTOCK_USDT | long | CLOSED | 185.95 | 0.3509 | 186.31 | -0.0002 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ABTSTOCK_USDT | long | CLOSED | 103.61 | 0.3509 | 103.92 | 0.0001 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ACH_USDT | short | CLOSED | 0.00283 | 0.3509 | 0.002788 | 0.0043 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ACNSTOCK_USDT | long | CLOSED | 234.86 | 0.3509 | 234.03 | -0.0022 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ACT_USDT | long | CLOSED | 0.007428 | 0.3509 | 0.007095 | -0.0165 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ACU_USDT | long | CLOSED | 0.09026 | 0.3509 | 0.08848 | -0.0078 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | ADA_USDT | short | CLOSED | 0.1194 | 0.3509 | 0.1176 | 0.0043 |
 
 Open-trade P&L is not shown per symbol because the persisted position ledger stores entry marks; aggregate marked NAV includes current unrealized P&L.
 
@@ -96,37 +113,37 @@ Complete records: [append-only event ledger](https://github.com/takenthatusernam
 
 | Measure | Value |
 |---|---:|
-| Open positions (long / short) | 285 / 285 |
-| Long entry notional (USDT) | 83.0063 |
-| Short entry notional (USDT) | 83.0063 |
-| Net entry exposure (USDT) | -0.0000 |
-| Gross entry exposure (USDT) | 166.0126 |
-| Gross entry exposure / initial NAV | 1.6601x |
-| Net target weight / initial NAV | -0.0000x |
-| Largest position (USDT / % NAV) | 17.8444 / 17.8444% |
-| Average position entry notional (USDT) | 0.2913 |
+| Open positions (long / short) | 1 / 1 |
+| Long entry notional (USDT) | 193.7835 |
+| Short entry notional (USDT) | 69.4807 |
+| Net entry exposure (USDT) | 124.3028 |
+| Gross entry exposure (USDT) | 263.2642 |
+| Gross entry exposure / initial NAV | 2.6030x |
+| Net target weight / initial NAV | 1.2290x |
+| Largest position (USDT / % NAV) | 193.7835 / 191.5997% |
+| Average position entry notional (USDT) | 131.6321 |
 
 #### Trade history
 
-Ledger totals for this path: **570 open**, **0 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
+Ledger totals for this path: **2 open**, **570 closed**, **0 unreconciled**. The table shows the 15 most recent entries/exits (ties ordered by entry notional).
 
 | Entry UTC | Exit UTC | Symbol | Side | Status | Entry price | Entry notional (USDT) | Exit price | Net realized P&L (USDT) |
 |---|---|---|---|---|---:|---:|---:|---:|
-| 2026-12-14T21:37:37Z | — | USDC_USDT | long | OPEN | 1.00011 | 17.8444 | — | — |
-| 2026-12-14T21:37:37Z | — | EUR_USDT | short | OPEN | 1.0749 | 3.9130 | — | — |
-| 2026-12-14T21:37:37Z | — | TRY_USDT | short | OPEN | 0.01953 | 3.6268 | — | — |
-| 2026-12-14T21:37:37Z | — | AUD_USDT | short | OPEN | 0.6459 | 2.7186 | — | — |
-| 2026-12-14T21:37:37Z | — | TLT_USDT | long | OPEN | 82.57 | 1.2960 | — | — |
-| 2026-12-14T21:37:37Z | — | BPSTOCK_USDT | short | OPEN | 41.96 | 0.8684 | — | — |
-| 2026-12-14T21:37:37Z | — | COSTSTOCK_USDT | long | OPEN | 1036.73 | 0.8402 | — | — |
-| 2026-12-14T21:37:37Z | — | XLU_USDT | long | OPEN | 42.233 | 0.8376 | — | — |
-| 2026-12-14T21:37:37Z | — | INDA_USDT | long | OPEN | 53.36 | 0.8102 | — | — |
-| 2026-12-14T21:37:37Z | — | LEAD_USDT | long | OPEN | 1866.43 | 0.7931 | — | — |
-| 2026-12-14T21:37:37Z | — | SUN_USDT | short | OPEN | 0.013254 | 0.7864 | — | — |
-| 2026-12-14T21:37:37Z | — | BRKBSTOCK_USDT | long | OPEN | 562.49 | 0.7858 | — | — |
-| 2026-12-14T21:37:37Z | — | OXYSTOCK_USDT | short | OPEN | 49.27 | 0.7697 | — | — |
-| 2026-12-14T21:37:37Z | — | MCDSTOCK_USDT | long | OPEN | 287.44 | 0.7514 | — | — |
-| 2026-12-14T21:37:37Z | — | AAPLSTOCK_USDT | long | OPEN | 333.17 | 0.7393 | — | — |
+| 2026-12-15T02:25:41Z | — | BTW_USDT | long | OPEN | 3.8511 | 193.7835 | — | — |
+| 2026-12-15T02:25:41Z | — | FIGHT_USDT | short | OPEN | 0.042946 | 69.4807 | — | — |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | USDC_USDT | long | CLOSED | 1.00011 | 17.8444 | 1.00008 | -0.0458 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | EUR_USDT | short | CLOSED | 1.0749 | 3.9130 | 1.0746 | -0.0091 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | TRY_USDT | short | CLOSED | 0.01953 | 3.6268 | 0.0195 | -0.0034 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | AUD_USDT | short | CLOSED | 0.6459 | 2.7186 | 0.6454 | -0.0046 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | TLT_USDT | long | CLOSED | 82.57 | 1.2960 | 82.66 | -0.0029 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | BPSTOCK_USDT | short | CLOSED | 41.96 | 0.8684 | 41.35 | 0.0104 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | COSTSTOCK_USDT | long | CLOSED | 1036.73 | 0.8402 | 1038.47 | 0.0002 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | XLU_USDT | long | CLOSED | 42.233 | 0.8376 | 42.204 | -0.0028 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | INDA_USDT | long | CLOSED | 53.36 | 0.8102 | 53.19 | -0.0047 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | LEAD_USDT | long | CLOSED | 1866.43 | 0.7931 | 1865.85 | -0.0021 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | SUN_USDT | short | CLOSED | 0.013254 | 0.7864 | 0.013209 | 0.0007 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | BRKBSTOCK_USDT | long | CLOSED | 562.49 | 0.7858 | 562.69 | -0.0018 |
+| 2026-12-14T21:37:37Z | 2026-12-15T02:25:41Z | OXYSTOCK_USDT | short | CLOSED | 49.27 | 0.7697 | 49.31 | -0.0026 |
 
 Open-trade P&L is not shown per symbol because the persisted position ledger stores entry marks; aggregate marked NAV includes current unrealized P&L.
 
@@ -134,6 +151,6 @@ Complete records: [append-only event ledger](https://github.com/takenthatusernam
 
 ## Interpretation boundary
 
-This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
+This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change on the first scheduled five-minute workflow after each completed MEXC Day1 candle, or once through the explicit operator-authorized push marker; other events only mark the open book. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
 
 See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).
