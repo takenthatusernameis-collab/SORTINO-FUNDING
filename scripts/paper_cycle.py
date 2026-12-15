@@ -13,6 +13,10 @@ def main() -> int:
     parser.add_argument("--paper-state-dir", type=Path, default=Path("../paper-state"))
     parser.add_argument("--report-dir", type=Path, default=Path("."))
     parser.add_argument("--event-name", default=os.environ.get("GITHUB_EVENT_NAME", "manual"))
+    parser.add_argument(
+        "--allow-manual-daily-decision", action="store_true",
+        help="Permit a daily rebalance on this push only when the one-time authorization marker is present.",
+    )
     args = parser.parse_args()
     try:
         result = run_cycle(
@@ -20,6 +24,7 @@ def main() -> int:
             paper_state_dir=args.paper_state_dir,
             report_dir=args.report_dir,
             event_name=args.event_name,
+            allow_manual_daily_decision=args.allow_manual_daily_decision,
         )
         output = json.dumps(result, indent=2, sort_keys=True, allow_nan=False)
         args.report_dir.mkdir(parents=True, exist_ok=True)
