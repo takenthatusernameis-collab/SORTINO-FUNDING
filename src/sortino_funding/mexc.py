@@ -84,7 +84,7 @@ class MEXCPublicClient:
         self,
         *,
         timeout_seconds: float = 15.0,
-        minimum_interval_seconds: float = 0.25,
+        minimum_interval_seconds: float = 0.15,
         retries: int = 3,
         transport: Any = None,
         sleeper: Any = time.sleep,
