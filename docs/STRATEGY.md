@@ -43,13 +43,13 @@ For candidates encountered in Sortino rank order, query the public per-contract 
 ### Economic funding hurdle
 
 The existing base cost assumption is 8 bp fee plus 5 bp slippage on each entry and exit. Estimated full round-trip friction per position is:
-[
+\[
 C_{RT}=2(8+5)=26\text{ bp}.
-]
+\]
 The strategy requires at least 1.5x that amount in projected carry:
-[
+\[
 F_{min}=1.5C_{RT}=39\text{ bp per daily holding window}.
-]
+\]
 
 For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through five minutes after the next daily decision boundary, less the 15-second exit safety buffer. The five-minute grace reflects the first scheduled poll after the daily close. If the first settlement is more than 15 seconds after actual entry, the count is:
 [
@@ -109,10 +109,10 @@ Ticker marks for execution are still obtained from the bulk ticker endpoint sepa
 - Charge the existing paper assumption of an 8 bp fee plus 5 bp base slippage on each entry and exit notional. Publish NAV sensitivity at 0, 2.5, 5 and 10 bp slippage, always including the 8 bp fee.
 - At position close, fetch complete observed MEXC funding history for the held contract only. Include settlement timestamps strictly inside the actual holding interval ((t_{entry},t_{exit})).
 - Cash-flow proxy:
-  [
-  	ext{Funding P&L}=-	ext{side sign}	imes
-  	ext{entry notional}	imessum_j 	ext{settlement rate}_j,
-  ]
+  \[
+  \text{Funding P\&L}=-\text{side sign}\times
+  \text{entry notional}\times\sum_j \text{settlement rate}_j.
+  \]
   where side sign is +1 for long and -1 for short. Positive rates debit longs and credit shorts; negative rates reverse the transfer.
 - The entry-notional proxy is approximate. MEXC's funding formula is based on position value at settlement and the settlement-time fair price; the paper simulator does not claim exact settlement notional without those marks.
 - Funding-history pagination for outgoing positions must complete. An API error, malformed record, inconsistent page or pagination limit blocks the close/rebalance; it is never interpreted as zero funding. Per-contract funding metadata lookups used in candidate scanning must also be complete; an API failure blocks the scan rather than skipping a possibly higher-ranked candidate.
