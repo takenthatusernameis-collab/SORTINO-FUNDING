@@ -619,8 +619,11 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(state["latest_breadth"]["short_symbols"], ["S099_USDT"])
             self.assertEqual(state["latest_breadth"]["long_funding_eligible"], 1)
             self.assertEqual(state["latest_breadth"]["short_funding_eligible"], 1)
-            self.assertEqual(state["latest_breadth"]["long_funding_candidates_examined"], 1)
-            self.assertEqual(state["latest_breadth"]["short_funding_candidates_examined"], 1)
+            self.assertEqual(state["latest_breadth"]["long_funding_candidates_examined"], 100)
+            self.assertEqual(state["latest_breadth"]["short_funding_candidates_examined"], 100)
+            self.assertEqual(manifest["funding_snapshots_checked"], 100)
+            self.assertEqual(manifest["funding_snapshots_timestamp_fresh"], 100)
+            self.assertEqual(manifest["funding_snapshots_stale"], 0)
             self.assertEqual(state["latest_breadth"]["selected_long_expected_settlement_count"], 3)
             self.assertEqual(state["latest_breadth"]["selected_short_expected_settlement_count"], 3)
             self.assertGreaterEqual(
