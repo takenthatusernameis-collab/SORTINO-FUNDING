@@ -1,1 +1,0 @@
-Run a one-time read-only full-universe funding coverage audit using the v6 Sortino-first, side-average funding-income selector. Do not modify paper positions or the paper-state ledger.
