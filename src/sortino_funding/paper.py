@@ -85,9 +85,14 @@ def _latest_completed_daily_bar_open_ms(server_ms: int) -> int:
     return _daily_floor_ms(server_ms) - DAY_MS
 
 
-def _daily_decision_due(event_name: str, last_processed_bar_ms: int, decision_time_ms: int) -> bool:
-    """Only scheduled GitHub Actions polls may consume a new completed daily close."""
-    return event_name == "schedule" and last_processed_bar_ms < decision_time_ms
+def _daily_decision_due(
+    event_name: str, last_processed_bar_ms: int, decision_time_ms: int,
+    allow_manual_daily_decision: bool = False,
+) -> bool:
+    """Allow scheduled decisions plus an explicit one-time operator-authorized push."""
+    scheduled = event_name == "schedule"
+    authorized_push = event_name == "push" and allow_manual_daily_decision
+    return (scheduled or authorized_push) and last_processed_bar_ms < decision_time_ms
 
 
 def build_signal(
@@ -1173,8 +1178,9 @@ def run_cycle(
     report_dir: str | Path,
     client: MEXCPublicClient | None = None,
     event_name: str = "manual",
+    allow_manual_daily_decision: bool = False,
 ) -> dict[str, Any]:
-    """Run one five-minute mark cycle; only scheduled polls may consume a new daily close."""
+    """Run a mark cycle; scheduled polls or a one-time explicit push may consume a daily close."""
     market_root = Path(market_data_dir)
     state_root = Path(paper_state_dir)
     report_root = Path(report_dir)
@@ -1227,11 +1233,17 @@ def run_cycle(
     breadth = state.get("latest_breadth")
     daily_due = _daily_decision_due(
         event_name, int(state.get("last_processed_bar_ms", 0)), decision_time_ms,
+        allow_manual_daily_decision=allow_manual_daily_decision,
     )
     if daily_due:
         cycle_status = _run_daily_decision(
             client, state, market_data, events_path, seen,
             decision_time_ms, latest_complete_bar_open_ms,
+        )
+        state["last_decision"]["trigger_event_name"] = event_name
+        state["last_decision"]["decision_trigger"] = (
+            "scheduled_five_minute_poll" if event_name == "schedule"
+            else "one_time_operator_authorized_push"
         )
         breadth = state.get("latest_breadth")
 
@@ -1267,6 +1279,7 @@ def run_cycle(
         "latest_completed_daily_bar_open_utc": utc_string(latest_complete_bar_open_ms),
         "daily_decision_time_utc": utc_string(decision_time_ms),
         "daily_decision_due": daily_due,
+        "manual_daily_decision_override": bool(daily_due and event_name == "push" and allow_manual_daily_decision),
         "mark_status": mark_status,
         "snapshot_count": int(state["snapshot_count"]),
         "last_processed_bar_ms": int(state.get("last_processed_bar_ms", 0)),
@@ -1282,7 +1295,7 @@ def _run_daily_decision(
     client: MEXCPublicClient, state: dict[str, Any], market_data: Path,
     events_path: Path, seen: set[str], decision_time_ms: int, latest_bar_open_ms: int,
 ) -> str:
-    """Rebalance once on the first scheduled poll after a completed MEXC Day1 candle."""
+    """Rebalance on an eligible scheduled poll or explicit one-time operator override."""
     instruments = client.instruments()
     if len(instruments) < MIN_CANDIDATES:
         raise PaperCycleError("Active USDT-settled universe below minimum breadth; no state advanced")
