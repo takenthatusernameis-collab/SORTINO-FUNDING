@@ -1030,7 +1030,7 @@ def _build_reports(
         "**Last processed daily close:** " + (
             utc_string(int(state["last_processed_bar_ms"])) if state.get("last_processed_bar_ms") else "not yet processed"
         ),
-        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Day1 close",
+        "**Portfolio decision trigger:** first scheduled five-minute workflow after a completed MEXC Day1 close; one-time operator-authorized push overrides are explicitly recorded",
         "**Marking:** " + mark_status,
         "",
         "## Strategy",
@@ -1745,6 +1745,7 @@ def _run_daily_decision(
             selected_prices, execution_time_ms, float(state["initial_nav"]),
             events_path, seen,
         )
+        state["paths"]["inverse_vol"]["risk_match_multiplier"] = risk_multiplier
         state["paths"]["inverse_vol"]["risk_diagnostics"] = {
             "target_equal_60d_return_stdev": equal_risk,
             "unscaled_inverse_vol_60d_return_stdev": inverse_unscaled_risk,
