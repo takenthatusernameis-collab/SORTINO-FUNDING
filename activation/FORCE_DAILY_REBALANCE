@@ -1,0 +1,8 @@
+One-time operator authorization, requested 2026-12-15:
+- Process the latest genuinely completed MEXC Day1 candle (no synthetic or edited candle).
+- Use current MEXC public market data and fresh execution marks.
+- Close the prior multi-contract shadow book only after all outgoing marks and funding-history checks complete.
+- Open exactly one funding-qualified long and one funding-qualified short per portfolio path.
+- Preserve all historical events and realized P&L; record this push as an operator-authorized daily decision.
+- No live orders, private endpoints, wallet access, or backdated execution.
+- Consume this marker after successful paper-state and status publication.
