@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-14T23:39:52Z
+**Last public-data cycle:** 2026-12-15T00:01:23Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last daily signal boundary:** not yet processed
 **Last completed daily candle open:** not yet processed
@@ -14,14 +14,14 @@
 
 ## Strategy
 
-Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Select the highest-Sortino contract among those with a strictly negative current funding rate for the long leg, and the lowest-Sortino contract among those with a strictly positive current funding rate for the short leg. The next contract-specific settlement must occur after the entry safety window and before the next daily rebalance. Funding is an eligibility filter, not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.
+Calculate zero-target annualized Sortino from 60 completed daily price-only returns. Rank the long pool by highest Sortino and the short pool by lowest ordinary-return Sortino. A long requires negative current funding and a short requires positive current funding. The current funding rate is projected across the remaining contract-specific settlements through five minutes after the next daily close, less the exit safety buffer, reflecting the first scheduled rebalance poll; projected carry must be at least 1.5x the estimated entry-plus-exit friction. With the base 8 bp fee and 5 bp slippage per action, round-trip friction is 26 bp and the minimum projected funding return is 39 bp per daily holding window. This uses the current rate as a constant-rate scenario, not a guarantee of future settlements. Funding is not an input to Sortino; actual observed settlements are separately reconciled into P&L. Exactly one USDT perpetual is held per side. The daily decision is taken only by the first scheduled five-minute workflow after a completed MEXC Day1 candle. The inverse-volatility pair uses the same contracts, inverse 30-day price volatility and a common multiplier to match the equal path's trailing 60-day price-return volatility.
 
 ## Portfolio paths
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 100.97 | 100.85 |
-| Return since activation | 0.97 | 0.85 |
+| Current marked NAV (USDT) | 100.89 | 100.82 |
+| Return since activation | 0.89 | 0.82 |
 | Realized price P&L (USDT) | 0.00 | 0.00 |
 | Realized funding cash flow (USDT) | 0.00 | 0.00 |
 | Estimated costs (USDT) | 0.26 | 0.22 |
@@ -35,10 +35,10 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 101.07 | 100.93 |
-| 2.5 bp (+ 8 bp fee) | 101.02 | 100.89 |
-| 5.0 bp (+ 8 bp fee) | 100.97 | 100.85 |
-| 10.0 bp (+ 8 bp fee) | 100.87 | 100.76 |
+| 0.0 bp (+ 8 bp fee) | 100.99 | 100.91 |
+| 2.5 bp (+ 8 bp fee) | 100.94 | 100.86 |
+| 5.0 bp (+ 8 bp fee) | 100.89 | 100.82 |
+| 10.0 bp (+ 8 bp fee) | 100.79 | 100.74 |
 
 **Strategy transition:** the prior book remains open until the first scheduled workflow after a completed daily close. Push/manual validation cycles are snapshot-only; previous positions are then closed with fresh marks and observed funding before the two-contract funding-filtered book is opened.
 
@@ -134,6 +134,6 @@ Complete records: [append-only event ledger](https://github.com/takenthatusernam
 
 ## Interpretation boundary
 
-This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only; the current funding-rate sign is an eligibility filter (negative for an intended long receiver, positive for an intended short receiver), with each contract's next settlement required to fall before the next daily rebalance. Current rates are dynamic indicators, not guaranteed settlement rates. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are assumptions (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
+This is a forward paper shadow book, not real exchange execution. Positions use fractional theoretical units and are not lot-size, depth, fill, margin, liquidation or capacity validated. Holdings change only on the first scheduled five-minute workflow after each completed MEXC Day1 candle; other workflow events mark the open book but do not trade. Sortino uses historical price returns only. Longs require negative funding, shorts positive funding, and the current rate is projected across contract-specific remaining settlements; projected daily carry must cover at least 1.5x estimated round-trip trading friction (26 bp base friction, 39 bp minimum projected carry). This projection assumes the current rate remains unchanged for subsequent settlements; funding is dynamic and future settlement rates can differ. The threshold is an eligibility screen, not a guaranteed return. Actual forward funding cash flow is reconciled from observed settlements using an entry-notional proxy. Fees/slippage are accounted separately (8 bp fee plus the selected slippage sensitivity per traded side). Five-minute Actions polling is best-effort. No live orders or account access are used.
 
 See [README.md](README.md), [docs/PLAN.md](docs/PLAN.md) and [docs/STRATEGY.md](docs/STRATEGY.md).
