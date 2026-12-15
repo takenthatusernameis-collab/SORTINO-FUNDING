@@ -52,16 +52,16 @@ F_{min}=1.5C_{RT}=39\text{ bp per daily holding window}.
 \]
 
 For each contract, count the remaining contract-specific settlement timestamps from its `nextSettleTime` through five minutes after the next daily decision boundary, less the 15-second exit safety buffer. The five-minute grace reflects the first scheduled poll after the daily close. If the first settlement is more than 15 seconds after actual entry, the count is:
-[
-N_i=1+\left\lfloor\frac{T_{next}-t_{settle,i}}{cycle_i}\right\rfloor,
-]
-where `cycle_i` is `collectCycle` converted to milliseconds and (T_{next}) is the next daily decision boundary plus five minutes minus the 15-second exit safety buffer.
+\[
+N_i=1+\left\lfloor\frac{T_{next}-t_{settle,i}}{cycle_i}\right\rfloor.
+\]
+where \`cycle_i\` is \`collectCycle\` converted to milliseconds and \(T_{next}\) is the next daily decision boundary plus five minutes minus the 15-second exit safety buffer.
 
 Projected funding return is:
-[
+\[
 F_i=|fundingRate_i|N_i.
-]
-A candidate is eligible only if it has the correct funding sign and (F_i\ge39\text{ bp}). Thus an 8-hour contract with three remaining settlements needs approximately 13 bp per settlement; a 4-hour contract with six settlements needs approximately 6.5 bp per settlement.
+\]
+A candidate is eligible only if it has the correct funding sign and \(F_i\ge39\text{ bp}\). Thus an 8-hour contract with three remaining settlements needs approximately 13 bp per settlement; a 4-hour contract with six settlements needs approximately 6.5 bp per settlement.
 
 The projected carry calculation assumes the current rate remains unchanged across all remaining cycles. It is a cost-coverage screening scenario, not a forecast or guaranteed payment. Future rates can change before each settlement. Actual settlement P&L is still recorded separately from observed funding history.
 
