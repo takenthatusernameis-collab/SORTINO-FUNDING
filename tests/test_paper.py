@@ -31,7 +31,9 @@ class DailyScheduleTests(unittest.TestCase):
         decision_time = 1_800_000_000_000
         self.assertTrue(_daily_decision_due("schedule", 0, decision_time))
         self.assertFalse(_daily_decision_due("push", 0, decision_time))
-        self.assertFalse(_daily_decision_due("workflow_dispatch", 0, decision_time))
+        self.assertTrue(_daily_decision_due("push", 0, decision_time, allow_manual_daily_decision=True))
+        self.assertFalse(_daily_decision_due("workflow_dispatch", 0, decision_time, allow_manual_daily_decision=True))
+        self.assertFalse(_daily_decision_due("push", decision_time, decision_time, allow_manual_daily_decision=True))
         self.assertFalse(_daily_decision_due("schedule", decision_time, decision_time))
 
     def test_latest_completed_daily_bar_is_utc_midnight_anchored(self):
@@ -549,11 +551,15 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             client = FakeClient()
             first = run_cycle(
                 market_data_dir=market, paper_state_dir=state_dir,
-                report_dir=reports, client=client, event_name="schedule",
+                report_dir=reports, client=client, event_name="push",
+                allow_manual_daily_decision=True,
             )
             state = json.loads((state_dir / "paper_state.json").read_text())
             self.assertEqual(first["status"], "DAILY_DECISION_COMPLETE")
             self.assertTrue(first["daily_decision_due"])
+            self.assertTrue(first["manual_daily_decision_override"])
+            self.assertEqual(state["last_decision"]["trigger_event_name"], "push")
+            self.assertEqual(state["last_decision"]["decision_trigger"], "one_time_operator_authorized_push")
             self.assertEqual(state["last_processed_bar_ms"], decision_time)
             self.assertEqual(len(state["paths"]["equal"]["positions"]), 2)
             self.assertEqual(len(state["paths"]["inverse_vol"]["positions"]), 2)
