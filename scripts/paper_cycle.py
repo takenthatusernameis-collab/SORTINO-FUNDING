@@ -17,6 +17,10 @@ def main() -> int:
         "--allow-manual-daily-decision", action="store_true",
         help="Permit a daily rebalance on this push only when the one-time authorization marker is present.",
     )
+    parser.add_argument(
+        "--funding-coverage-audit-only", action="store_true",
+        help="Refresh the full Sortino-ready funding coverage without changing paper positions or paper account state.",
+    )
     args = parser.parse_args()
     try:
         result = run_cycle(
@@ -25,6 +29,7 @@ def main() -> int:
             report_dir=args.report_dir,
             event_name=args.event_name,
             allow_manual_daily_decision=args.allow_manual_daily_decision,
+            funding_coverage_audit_only=args.funding_coverage_audit_only,
         )
         output = json.dumps(result, indent=2, sort_keys=True, allow_nan=False)
         args.report_dir.mkdir(parents=True, exist_ok=True)
