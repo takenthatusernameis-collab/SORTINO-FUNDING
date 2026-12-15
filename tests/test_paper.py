@@ -123,6 +123,42 @@ class SortinoSignalTests(unittest.TestCase):
         self.assertTrue(diagnostics["S000"]["long_funding_eligible"])
         self.assertTrue(diagnostics["S003"]["short_funding_eligible"])
         self.assertEqual(diagnostics["S003"]["short_funding_filter_status"], "SHORT_FUNDING_CARRY_ELIGIBLE")
+        self.assertTrue(diagnostics["S003"]["short_funding_income_above_side_average"])
+        self.assertGreater(
+            diagnostics["S003"]["short_projected_funding_income_rate"],
+            diagnostics["S003"]["short_side_average_funding_income_rate"],
+        )
+        self.assertEqual(diagnostics["S000"]["long_side_funding_income_sample_count"], 50)
+        self.assertEqual(diagnostics["S003"]["short_side_funding_income_sample_count"], 50)
+
+    def test_no_sortino_sign_cutoff_for_either_side(self):
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"P{i:03d}", "long_score": 1.0 + i / 100.0, "short_score": 0.0}
+            for i in range(100)
+        ]
+
+        def lookup(symbol):
+            index = int(symbol[1:4])
+            rate = (
+                -0.0014 if index == 99 else -0.0001 if index == 98
+                else 0.0014 if index == 0 else 0.0010 if index == 1
+                else 0.0002
+            )
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertEqual(longs[0]["symbol"], "P099")
+        self.assertEqual(shorts[0]["symbol"], "P000")
+        self.assertGreater(longs[0]["long_score"], 0)
+        self.assertGreater(shorts[0]["long_score"], 0)
+        self.assertTrue(diagnostics["P099"]["long_funding_income_above_side_average"])
+        self.assertTrue(diagnostics["P000"]["short_funding_income_above_side_average"])
 
     def test_scan_completion_clock_accepts_later_per_contract_system_timestamps(self):
         scan_start = 1_800_000_000_000
@@ -137,7 +173,11 @@ class SortinoSignalTests(unittest.TestCase):
         # system timestamp, while the comparison clock is sampled after the scan.
         for index, item in enumerate(candidates):
             symbol = item["symbol"]
-            rate = -0.0014 if index == 0 else 0.0014 if index == 99 else 0.0
+            rate = (
+                -0.0014 if index == 0 else -0.0010 if index == 2
+                else 0.0014 if index == 99 else 0.0010 if index == 97
+                else 0.0
+            )
             cached[symbol] = {
                 "symbol": symbol,
                 "funding_rate": rate,
@@ -172,6 +212,48 @@ class SortinoSignalTests(unittest.TestCase):
             sum(row["short_funding_eligible"] for row in diagnostics.values()), 1,
         )
 
+    def test_funding_income_equal_to_side_average_is_not_eligible(self):
+        now = 1_800_000_000_000
+        deadline = now + DAY_MS
+        candidates = [
+            {"symbol": f"E{i:03d}", "long_score": -float(i), "short_score": float(i)}
+            for i in range(100)
+        ]
+
+        def lookup(symbol):
+            index = int(symbol[1:])
+            if index in {0, 2}:
+                rate = -0.0014
+            elif index in {97, 99}:
+                rate = 0.0014
+            else:
+                rate = 0.0
+            return {
+                "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
+                "next_funding_timestamp_ms": now + 60 * 60 * 1000,
+                "collect_cycle_hours": 8,
+            }
+
+        longs, shorts, diagnostics = select_portfolio(candidates, lookup, now, deadline)
+        self.assertFalse(longs)
+        self.assertFalse(shorts)
+        self.assertEqual(
+            diagnostics["E000"]["long_funding_filter_status"],
+            "FUNDING_INCOME_NOT_ABOVE_SIDE_AVERAGE",
+        )
+        self.assertEqual(
+            diagnostics["E099"]["short_funding_filter_status"],
+            "FUNDING_INCOME_NOT_ABOVE_SIDE_AVERAGE",
+        )
+        self.assertAlmostEqual(
+            diagnostics["E000"]["long_projected_funding_income_rate"],
+            diagnostics["E000"]["long_side_average_funding_income_rate"],
+        )
+        self.assertAlmostEqual(
+            diagnostics["E099"]["short_projected_funding_income_rate"],
+            diagnostics["E099"]["short_side_average_funding_income_rate"],
+        )
+
     def test_short_scan_uses_immutable_snapshot_after_long_side_failure(self):
         now = 1_800_000_000_000
         deadline = now + DAY_MS
@@ -181,7 +263,11 @@ class SortinoSignalTests(unittest.TestCase):
         ]
         def lookup(symbol):
             index = int(symbol[1:])
-            rate = -0.0014 if index == 40 else 0.0014 if index == 50 else 0.0
+            rate = (
+                -0.0014 if index == 40 else -0.0010 if index == 38
+                else 0.0014 if index == 50 else 0.0010 if index == 52
+                else 0.0
+            )
             return {
                 "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
                 "next_funding_timestamp_ms": now + 60 * 60 * 1000,
@@ -235,7 +321,7 @@ class SortinoSignalTests(unittest.TestCase):
         ]
         def lookup(symbol):
             index = int(symbol[1:])
-            rate = -0.0013 if index == 0 else 0.0013 if index == 99 else 0.0001
+            rate = -0.0013 if index == 0 else -0.0001 if index == 2 else 0.0013 if index == 99 else 0.0001
             return {
                 "symbol": symbol, "funding_rate": rate, "timestamp_ms": now,
                 "next_funding_timestamp_ms": now + 8 * 60 * 60 * 1000,
@@ -619,6 +705,16 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(state["latest_breadth"]["short_symbols"], ["S099_USDT"])
             self.assertEqual(state["latest_breadth"]["long_funding_eligible"], 1)
             self.assertEqual(state["latest_breadth"]["short_funding_eligible"], 1)
+            self.assertEqual(state["latest_breadth"]["long_side_funding_income_sample_count"], 50)
+            self.assertEqual(state["latest_breadth"]["short_side_funding_income_sample_count"], 50)
+            self.assertGreater(
+                state["latest_breadth"]["selected_long_projected_funding_income_rate"],
+                state["latest_breadth"]["long_side_average_funding_income_rate"],
+            )
+            self.assertGreater(
+                state["latest_breadth"]["selected_short_projected_funding_income_rate"],
+                state["latest_breadth"]["short_side_average_funding_income_rate"],
+            )
             self.assertEqual(state["latest_breadth"]["long_funding_candidates_examined"], 100)
             self.assertEqual(state["latest_breadth"]["short_funding_candidates_examined"], 100)
             self.assertEqual(state["latest_breadth"]["selected_long_expected_settlement_count"], 3)
@@ -650,6 +746,11 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(manifest["signal_interval"], "Day1")
             self.assertEqual(manifest["selected_longs"], ["S000_USDT"])
             self.assertEqual(manifest["selected_shorts"], ["S099_USDT"])
+            self.assertEqual(manifest["long_side_funding_income_sample_count"], 50)
+            self.assertGreater(
+                manifest["selected_long_projected_funding_income_rate"],
+                manifest["long_side_average_funding_income_rate"],
+            )
             coverage_file = market / "data" / "coverage" / f"daily-coverage-{decision_time}.csv"
             self.assertTrue(coverage_file.exists())
             self.assertEqual(
@@ -660,8 +761,16 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(handle))), 1)
             self.assertIn("39.0 bp", (reports / "PAPER_STATUS.md").read_text())
 
-            # Simulate the metadata defect from the previous persisted version;
-            # a snapshot-only cycle must repair it without consuming another decision.
+            # Simulate a v5 -> v6 filter-only code revision. A push is snapshot-only:
+            # existing positions, event history and the already-consumed daily
+            # watermark must be preserved rather than forcing a premature rebalance.
+            state["strategy_id"] = "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5"
+            prior_last_decision = json.loads(json.dumps(state["last_decision"]))
+            prior_positions = {
+                name: json.loads(json.dumps(path_state["positions"]))
+                for name, path_state in state["paths"].items()
+            }
+            prior_events = (state_dir / "events.jsonl").read_bytes()
             state["paths"]["inverse_vol"]["risk_match_multiplier"] = 0.0
             (state_dir / "paper_state.json").write_text(json.dumps(state), encoding="utf-8")
             client.now += 300_000
@@ -673,7 +782,13 @@ class ForwardCycleIntegrationTests(unittest.TestCase):
             self.assertEqual(second["status"], "SNAPSHOT_ONLY")
             self.assertFalse(second["daily_decision_due"])
             self.assertEqual(client.instrument_calls, 1)
+            self.assertEqual(state_after["strategy_id"], "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6")
             self.assertEqual(state_after["last_processed_bar_ms"], decision_time)
+            self.assertEqual(state_after["last_decision"], prior_last_decision)
+            for path_name in ("equal", "inverse_vol"):
+                self.assertEqual(state_after["paths"][path_name]["positions"], prior_positions[path_name])
+            self.assertEqual((state_dir / "events.jsonl").read_bytes(), prior_events)
+            self.assertIn("above-average projected funding income", state_after["strategy_revision_note"])
             self.assertAlmostEqual(
                 state_after["paths"]["inverse_vol"]["risk_match_multiplier"],
                 state_after["last_decision"]["risk_match_multiplier"], places=12,
