@@ -1523,9 +1523,9 @@ def _run_daily_decision(
             "); the daily watermark remains unconsumed for the next scheduled retry"
         )
 
-    # Query the per-contract public funding endpoint in price-rank order. It exposes
-    # collectCycle and nextSettleTime, which are not part of the documented bulk
-    # ticker schema. Stop after finding one cost-qualified contract on each side.
+    # Query the per-contract public funding endpoint for every signal-ready
+    # contract. It exposes collectCycle and nextSettleTime, which are not part of
+    # the documented bulk ticker schema; full coverage is required for auditability.
     funding_cache: dict[str, dict[str, Any]] = {}
 
     def funding_lookup(symbol: str) -> dict[str, Any]:
