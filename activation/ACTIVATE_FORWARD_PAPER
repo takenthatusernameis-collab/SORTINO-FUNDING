@@ -22,3 +22,5 @@ Retry regression validation after anchoring first-execution activation metadata 
 Funding carry strategy v5 validation: verify contract-specific funding lookup, 1.5x round-trip cost coverage, 39 bp projected daily carry, and the five-minute scheduled-poll grace. This push event is snapshot-only and must preserve every existing paper position and the append-only ledger; only the scheduled daily event may rebalance.
 
 Funding carry strategy v5 regression retry: verify immutable funding snapshot status is shared safely across independent long and short scans. Keep this push-triggered run snapshot-only; preserve all existing positions and ledger entries.
+
+Indirect workflow-trigger validation: run the current regression suite, public-data snapshot, persistence and report publication through the existing main-branch push trigger. This event is snapshot-only; do not rebalance, consume the daily watermark, change the five-minute schedule, or access private/live trading functionality.
