@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-15T03:51:37Z",
+  "captured_at_utc": "2026-12-16T09:10:41Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1101,
+  "eligible_contract_count": 1102,
   "instruments": [
     {
       "base_asset": "0G",
@@ -3051,7 +3051,6 @@
       "base_asset": "BSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -7914,9 +7913,9 @@
       "base_asset": "HNT",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-mainly",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-0fees"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1601348963000,
@@ -11008,7 +11007,6 @@
       "base_asset": "MODSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -11688,10 +11686,10 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-ai",
+        "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-quantum"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-0fees"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1602669179000,
@@ -18043,6 +18041,26 @@
       "taker_fee_rate": "0.0002"
     },
     {
+      "base_asset": "VXUS",
+      "category": "unclassified",
+      "category_labels": [
+        "mc-trade-zone-contract-new",
+        "mc-trade-zone-Stock",
+        "mc-trade-zone-tradfi",
+        "mc-trade-zone-ETF",
+        "mc-trade-zone-stockindex"
+      ],
+      "contract_size": "0.001",
+      "create_time_ms": 1797327615000,
+      "display_name": "VXUS_USDT PERPETUAL",
+      "instrument_id": 2635,
+      "opening_time_ms": 1797330600000,
+      "quote_asset": "USDT",
+      "settlement_asset": "USDT",
+      "symbol": "VXUS_USDT",
+      "taker_fee_rate": "0.0002"
+    },
+    {
       "base_asset": "VXX",
       "category": "unclassified",
       "category_labels": [
@@ -19171,8 +19189,8 @@
       "base_asset": "ZIL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-pow",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-pow"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1603252052000,
@@ -19350,6 +19368,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-14T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-15T00:00:00Z",
   "signal_interval": "Day1"
 }
