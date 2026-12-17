@@ -46,14 +46,14 @@
   },
   "daily_decision_due": false,
   "daily_decision_time_utc": "2026-12-17T00:00:00Z",
-  "equal_nav": 84.76952291008547,
+  "equal_nav": 82.9442415229537,
   "event_name": "schedule",
-  "inverse_vol_nav": 69.90504736112922,
+  "inverse_vol_nav": 66.97826549744264,
   "last_processed_bar_ms": 1797465600000,
   "latest_completed_daily_bar_open_utc": "2026-12-16T00:00:00Z",
   "manual_daily_decision_override": false,
   "mark_status": "COMPLETE",
-  "server_time_utc": "2026-12-17T14:14:29Z",
-  "snapshot_count": 21,
+  "server_time_utc": "2026-12-17T19:04:58Z",
+  "snapshot_count": 22,
   "status": "SNAPSHOT_ONLY"
 }
