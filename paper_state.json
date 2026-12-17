@@ -5,7 +5,7 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797491040187,
+  "last_cycle_at_ms": 1797516869961,
   "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1797465600000,
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1797465600000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1797491040187,
+  "last_snapshot_at_ms": 1797516869961,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,9 +101,9 @@
       "costs": 1.828320774720766,
       "funding_pnl": 5.31403027940761,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 88.2341350999187,
-      "last_unrealized_pnl": -2.9783580699307914,
-      "max_drawdown": -0.17479260059708313,
+      "last_nav": 84.76952291008547,
+      "last_unrealized_pnl": -6.44297025976402,
+      "max_drawdown": -0.20719529386170565,
       "peak_nav": 106.923586923434,
       "positions": [
         {
@@ -133,9 +133,9 @@
       "costs": 2.2866027845176435,
       "funding_pnl": 7.746555231774071,
       "gross_exposure_multiple": 2.819334377239737,
-      "last_nav": 73.02607476029404,
-      "last_unrealized_pnl": -2.072057056545826,
-      "max_drawdown": -0.3285252830478307,
+      "last_nav": 69.90504736112922,
+      "last_unrealized_pnl": -5.19308445571065,
+      "max_drawdown": -0.3572231282535768,
       "peak_nav": 108.75476457514313,
       "positions": [
         {
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 20,
+  "snapshot_count": 21,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
