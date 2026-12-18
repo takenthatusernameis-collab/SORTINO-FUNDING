@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-17T00:59:56Z",
+  "captured_at_utc": "2026-12-18T01:48:58Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1103,
+  "eligible_contract_count": 1102,
   "instruments": [
     {
       "base_asset": "0G",
@@ -833,6 +833,25 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "ALICE_USDT",
+      "taker_fee_rate": "0.0002"
+    },
+    {
+      "base_asset": "ALKSSTOCK",
+      "category": "unclassified",
+      "category_labels": [
+        "mc-trade-zone-contract-new",
+        "mc-trade-zone-Stock",
+        "mc-trade-zone-tradfi",
+        "mc-trade-zone-usstocks"
+      ],
+      "contract_size": "0.001",
+      "create_time_ms": 1797505759000,
+      "display_name": "ALKS_USDT PERPETUAL",
+      "instrument_id": 2641,
+      "opening_time_ms": 1797508500000,
+      "quote_asset": "USDT",
+      "settlement_asset": "USDT",
+      "symbol": "ALKSSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -5556,8 +5575,8 @@
       "category_labels": [
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
-        "mc-trade-zone-stockindex",
-        "mc-trade-zone-ETF"
+        "mc-trade-zone-ETF",
+        "mc-trade-zone-stockindex"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1793004654000,
@@ -5898,8 +5917,8 @@
       "base_asset": "ETC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-layer2"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1592558889000,
@@ -7470,22 +7489,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "GUA",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-ai"
-      ],
-      "contract_size": "10.0",
-      "create_time_ms": 1764127879000,
-      "display_name": "GUA_USDT PERPETUAL",
-      "instrument_id": 1646,
-      "opening_time_ms": 1764231000000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "GUA_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "GUCSTOCK",
       "category": "unclassified",
       "category_labels": [
@@ -8453,10 +8456,10 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
+        "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
-        "mc-trade-zone-nft",
-        "mc-trade-zone-quantum"
+        "mc-trade-zone-nft"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1661146663000,
@@ -10251,20 +10254,6 @@
       "settlement_asset": "USDT",
       "symbol": "LUNC_USDT",
       "taker_fee_rate": "0.0"
-    },
-    {
-      "base_asset": "LYN",
-      "category": "unclassified",
-      "category_labels": [],
-      "contract_size": "1.0",
-      "create_time_ms": 1759639677000,
-      "display_name": "LYN_USDT PERPETUAL",
-      "instrument_id": 1541,
-      "opening_time_ms": 1759734600000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "LYN_USDT",
-      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "LYTE",
@@ -19384,6 +19373,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-16T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-17T00:00:00Z",
   "signal_interval": "Day1"
 }
