@@ -5,7 +5,7 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797753489138,
+  "last_cycle_at_ms": 1797775978283,
   "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1797724800000,
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1797724800000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1797753489138,
+  "last_snapshot_at_ms": 1797775978283,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,9 +101,9 @@
       "costs": 3.1696084078885223,
       "funding_pnl": 23.070134869322153,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 70.44683492120159,
-      "last_unrealized_pnl": -15.223008904615636,
-      "max_drawdown": -0.34114785195480524,
+      "last_nav": 44.99267881314063,
+      "last_unrealized_pnl": -40.677165012676596,
+      "max_drawdown": -0.5792071692716496,
       "peak_nav": 106.923586923434,
       "positions": [
         {
@@ -133,9 +133,9 @@
       "costs": 3.5838395496442272,
       "funding_pnl": 19.241819280533136,
       "gross_exposure_multiple": 2.347268182022999,
-      "last_nav": 63.620101903662714,
-      "last_unrealized_pnl": -10.01205321833849,
-      "max_drawdown": -0.41501319825206395,
+      "last_nav": 52.0037363333368,
+      "last_unrealized_pnl": -21.62841878866441,
+      "max_drawdown": -0.5218256732337894,
       "peak_nav": 108.75476457514313,
       "positions": [
         {
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 36,
+  "snapshot_count": 37,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
