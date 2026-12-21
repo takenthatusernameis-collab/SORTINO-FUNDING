@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-20T02:05:10Z",
+  "captured_at_utc": "2026-12-21T00:48:07Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1090,
+  "eligible_contract_count": 1078,
   "instruments": [
     {
       "base_asset": "0G",
@@ -6309,24 +6309,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "FICOSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.0001",
-      "create_time_ms": 1791886693000,
-      "display_name": "FICO_USDT PERPETUAL",
-      "instrument_id": 2478,
-      "opening_time_ms": 1791889200000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FICOSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "FIDA",
       "category": "unclassified",
       "category_labels": [],
@@ -6373,24 +6355,6 @@
       "settlement_asset": "USDT",
       "symbol": "FILECOIN_USDT",
       "taker_fee_rate": "0.0"
-    },
-    {
-      "base_asset": "FISVSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.001",
-      "create_time_ms": 1793796724000,
-      "display_name": "FISV_USDT PERPETUAL",
-      "instrument_id": 2548,
-      "opening_time_ms": 1793798820000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FISVSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "FIXSTOCK",
@@ -6447,22 +6411,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "FLNCSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "FLOAT",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-launchpad"
-      ],
-      "contract_size": "10.0",
-      "create_time_ms": 1794225357000,
-      "display_name": "FLOAT_USDT PERPETUAL",
-      "instrument_id": 2564,
-      "opening_time_ms": 1794226980000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FLOAT_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -6773,26 +6721,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "FUTUSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-finance",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.01",
-      "create_time_ms": 1763987259000,
-      "display_name": "FUTU_USDT PERPETUAL",
-      "instrument_id": 1644,
-      "opening_time_ms": 1763995440000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FUTUSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "FWDISTOCK",
       "category": "unclassified",
       "category_labels": [
@@ -6846,22 +6774,6 @@
       "settlement_asset": "USDT",
       "symbol": "GALA_USDT",
       "taker_fee_rate": "0.0"
-    },
-    {
-      "base_asset": "GANG",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-launchpad"
-      ],
-      "contract_size": "100.0",
-      "create_time_ms": 1738337751000,
-      "display_name": "GANG_USDT PERPETUAL",
-      "instrument_id": 1016,
-      "opening_time_ms": 1793109600000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "GANG_USDT",
-      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "GAS",
@@ -6969,25 +6881,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "GEVSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "GFSSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.01",
-      "create_time_ms": 1785836751000,
-      "display_name": "GFS_USDT PERPETUAL",
-      "instrument_id": 2184,
-      "opening_time_ms": 1785839400000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "GFSSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -7835,24 +7728,6 @@
       "settlement_asset": "USDT",
       "symbol": "HMSTR_USDT",
       "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "HNT",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-mainly",
-        "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
-      ],
-      "contract_size": "0.1",
-      "create_time_ms": 1601348963000,
-      "display_name": "HNT_USDT PERPETUAL",
-      "instrument_id": 52,
-      "opening_time_ms": 0,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "HNT_USDT",
-      "taker_fee_rate": "0.0"
     },
     {
       "base_asset": "HOLO",
@@ -9362,22 +9237,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "KNTQ",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-DeFi"
-      ],
-      "contract_size": "1.0",
-      "create_time_ms": 1793689396000,
-      "display_name": "KNTQ_USDT PERPETUAL",
-      "instrument_id": 2540,
-      "opening_time_ms": 1793691180000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "KNTQ_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "KODEX200",
       "category": "unclassified",
       "category_labels": [
@@ -9616,25 +9475,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "LAESSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "LARGANSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-twstocks"
-      ],
-      "contract_size": "0.001",
-      "create_time_ms": 1790767471000,
-      "display_name": "LARGAN_USDT PERPETUAL",
-      "instrument_id": 2440,
-      "opening_time_ms": 1790818860000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "LARGANSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -10056,25 +9896,6 @@
       "settlement_asset": "USDT",
       "symbol": "LTC_USDT",
       "taker_fee_rate": "0.0"
-    },
-    {
-      "base_asset": "LULUSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.001",
-      "create_time_ms": 1787140534000,
-      "display_name": "LULU_USDT PERPETUAL",
-      "instrument_id": 2260,
-      "opening_time_ms": 1787142300000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "LULUSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "LUMIA",
@@ -13423,22 +13244,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "PWRSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "PYBOBO",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-GameFi"
-      ],
-      "contract_size": "10000.0",
-      "create_time_ms": 1763608951000,
-      "display_name": "PYBOBO_USDT PERPETUAL",
-      "instrument_id": 1634,
-      "opening_time_ms": 1763719800000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "PYBOBO_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -18611,25 +18416,6 @@
       "taker_fee_rate": "0.0"
     },
     {
-      "base_asset": "XPSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.01",
-      "create_time_ms": 1791453546000,
-      "display_name": "XP_USDT PERPETUAL",
-      "instrument_id": 2462,
-      "opening_time_ms": 1791455400000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "XPSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "XPT",
       "category": "unclassified",
       "category_labels": [
@@ -19150,6 +18936,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-19T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-20T00:00:00Z",
   "signal_interval": "Day1"
 }
