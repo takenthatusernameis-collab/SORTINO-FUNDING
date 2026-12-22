@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-21T00:48:07Z",
+  "captured_at_utc": "2026-12-22T03:43:59Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1078,
+  "eligible_contract_count": 1074,
   "instruments": [
     {
       "base_asset": "0G",
@@ -205,6 +205,7 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-Stock",
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-healthcare",
         "mc-trade-zone-usstocks"
       ],
@@ -1179,22 +1180,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "ANSEM",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-MEME"
-      ],
-      "contract_size": "10.0",
-      "create_time_ms": 1782630262000,
-      "display_name": "ANSEM_USDT PERPETUAL",
-      "instrument_id": 2031,
-      "opening_time_ms": 1782632400000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "ANSEM_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "ANTHROPIC",
       "category": "unclassified",
       "category_labels": [
@@ -1734,7 +1719,6 @@
       "base_asset": "ATISTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -4145,22 +4129,6 @@
       "taker_fee_rate": "0.0002"
     },
     {
-      "base_asset": "CORE",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-layer2"
-      ],
-      "contract_size": "1.0",
-      "create_time_ms": 1675865294000,
-      "display_name": "CORE_USDT PERPETUAL",
-      "instrument_id": 324,
-      "opening_time_ms": 0,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "CORE_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "COSTSTOCK",
       "category": "unclassified",
       "category_labels": [
@@ -4798,22 +4766,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "DATA_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "DCTY",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-MEME"
-      ],
-      "contract_size": "10.0",
-      "create_time_ms": 1795065811000,
-      "display_name": "DCTY_USDT PERPETUAL",
-      "instrument_id": 2587,
-      "opening_time_ms": 1795066320000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "DCTY_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -5863,7 +5815,6 @@
       "base_asset": "ETCHY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-launchpad"
       ],
       "contract_size": "10.0",
@@ -6326,7 +6277,8 @@
       "base_asset": "FIGHT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-0fees"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1769068564000,
@@ -6336,7 +6288,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "FIGHT_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0"
     },
     {
       "base_asset": "FILECOIN",
@@ -6461,22 +6413,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "FLOW_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "FLR",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-layer2"
-      ],
-      "contract_size": "100.0",
-      "create_time_ms": 1673328637000,
-      "display_name": "FLR_USDT PERPETUAL",
-      "instrument_id": 315,
-      "opening_time_ms": 0,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FLR_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -9057,22 +8993,6 @@
       "taker_fee_rate": "0.0004"
     },
     {
-      "base_asset": "KIMCHI",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-MEME"
-      ],
-      "contract_size": "10.0",
-      "create_time_ms": 1792596007000,
-      "display_name": "KIMCHI_USDT PERPETUAL",
-      "instrument_id": 2507,
-      "opening_time_ms": 1792596900000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "KIMCHI_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
       "base_asset": "KINSUSSTOCK",
       "category": "unclassified",
       "category_labels": [
@@ -9334,7 +9254,6 @@
       "base_asset": "KRE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-ETF",
@@ -12687,7 +12606,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-0fees"
       ],
       "contract_size": "10000000.0",
       "create_time_ms": 1681900341000,
@@ -12697,7 +12617,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "PEPE_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0"
     },
     {
       "base_asset": "PEPSTOCK",
@@ -15312,7 +15232,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "SPY_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0004"
     },
     {
       "base_asset": "SQD",
@@ -15952,6 +15872,25 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "TEMSTOCK_USDT",
+      "taker_fee_rate": "0.0002"
+    },
+    {
+      "base_asset": "TENBSTOCK",
+      "category": "unclassified",
+      "category_labels": [
+        "mc-trade-zone-contract-new",
+        "mc-trade-zone-Stock",
+        "mc-trade-zone-tradfi",
+        "mc-trade-zone-usstocks"
+      ],
+      "contract_size": "0.001",
+      "create_time_ms": 1797851478000,
+      "display_name": "TENB_USDT PERPETUAL",
+      "instrument_id": 2645,
+      "opening_time_ms": 1797854160000,
+      "quote_asset": "USDT",
+      "settlement_asset": "USDT",
+      "symbol": "TENBSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -18936,6 +18875,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-20T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-21T00:00:00Z",
   "signal_interval": "Day1"
 }
