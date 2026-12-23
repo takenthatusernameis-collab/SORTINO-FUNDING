@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-12-22T03:43:59Z",
+  "captured_at_utc": "2026-12-23T02:50:48Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1074,
   "instruments": [
@@ -17551,7 +17551,6 @@
       "base_asset": "VXUS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-ETF",
@@ -18875,6 +18874,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-21T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-22T00:00:00Z",
   "signal_interval": "Day1"
 }
