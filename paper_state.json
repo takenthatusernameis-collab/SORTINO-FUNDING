@@ -5,8 +5,8 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1797994662713,
-  "last_cycle_status": "DAILY_DECISION_COMPLETE",
+  "last_cycle_at_ms": 1798017296897,
+  "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1797984000000,
     "decision_time_utc": "2026-12-23T00:00:00Z",
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1797984000000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1797994662713,
+  "last_snapshot_at_ms": 1798017296897,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,8 +101,8 @@
       "costs": 3.954729605292282,
       "funding_pnl": 37.638553249093476,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 40.26652304098604,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 45.519915958207136,
+      "last_unrealized_pnl": 5.2533929172211025,
       "max_drawdown": -0.7594039601655246,
       "peak_nav": 106.923586923434,
       "positions": [
@@ -133,8 +133,8 @@
       "costs": 4.631249638240218,
       "funding_pnl": 29.589839098416427,
       "gross_exposure_multiple": 2.5667443843264097,
-      "last_nav": 44.23922458177304,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 55.76522018701794,
+      "last_unrealized_pnl": 11.5259956052449,
       "max_drawdown": -0.7065435772477622,
       "peak_nav": 108.75476457514313,
       "positions": [
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 48,
+  "snapshot_count": 49,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
