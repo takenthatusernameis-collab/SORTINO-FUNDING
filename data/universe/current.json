@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-23T02:50:48Z",
+  "captured_at_utc": "2026-12-24T01:53:38Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1074,
+  "eligible_contract_count": 1075,
   "instruments": [
     {
       "base_asset": "0G",
@@ -8484,7 +8484,6 @@
       "base_asset": "IVV",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-ETF",
@@ -13164,6 +13163,22 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "PWRSTOCK_USDT",
+      "taker_fee_rate": "0.0002"
+    },
+    {
+      "base_asset": "PYBOBO",
+      "category": "unclassified",
+      "category_labels": [
+        "mc-trade-zone-GameFi"
+      ],
+      "contract_size": "10000.0",
+      "create_time_ms": 1763608951000,
+      "display_name": "PYBOBO_USDT PERPETUAL",
+      "instrument_id": 1634,
+      "opening_time_ms": 1763719800000,
+      "quote_asset": "USDT",
+      "settlement_asset": "USDT",
+      "symbol": "PYBOBO_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -18874,6 +18889,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-22T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-23T00:00:00Z",
   "signal_interval": "Day1"
 }
