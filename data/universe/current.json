@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-24T01:53:38Z",
+  "captured_at_utc": "2026-12-25T00:58:11Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1075,
+  "eligible_contract_count": 1074,
   "instruments": [
     {
       "base_asset": "0G",
@@ -822,7 +822,6 @@
       "base_asset": "ALKSSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -2377,9 +2376,9 @@
       "base_asset": "BCH",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-pow",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-pow"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1592213413000,
@@ -7446,22 +7445,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "HDSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "HEI",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-web3"
-      ],
-      "contract_size": "1.0",
-      "create_time_ms": 1739434809000,
-      "display_name": "HEI_USDT PERPETUAL",
-      "instrument_id": 1042,
-      "opening_time_ms": 0,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "HEI_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -18889,6 +18872,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-23T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-24T00:00:00Z",
   "signal_interval": "Day1"
 }
