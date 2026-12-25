@@ -5,7 +5,7 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1798183891932,
+  "last_cycle_at_ms": 1798211218171,
   "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1798156800000,
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1798156800000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1798183891932,
+  "last_snapshot_at_ms": 1798211218171,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,8 +101,8 @@
       "costs": 4.372103759361454,
       "funding_pnl": 39.56012160683516,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 34.97747709300007,
-      "last_unrealized_pnl": -1.3286499797296898,
+      "last_nav": 33.0687598910326,
+      "last_unrealized_pnl": -3.2373671816971603,
       "max_drawdown": -0.7594039601655246,
       "peak_nav": 106.923586923434,
       "positions": [
@@ -133,8 +133,8 @@
       "costs": 5.181041849506406,
       "funding_pnl": 32.3917677550088,
       "gross_exposure_multiple": 2.5163053026024937,
-      "last_nav": 41.99759477014842,
-      "last_unrealized_pnl": -1.234276021789754,
+      "last_nav": 37.81787723796844,
+      "last_unrealized_pnl": -5.413993553969732,
       "max_drawdown": -0.7065435772477622,
       "peak_nav": 108.75476457514313,
       "positions": [
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 57,
+  "snapshot_count": 58,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
