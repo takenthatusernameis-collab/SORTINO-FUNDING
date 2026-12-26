@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-25T00:58:11Z",
+  "captured_at_utc": "2026-12-26T00:30:05Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1074,
+  "eligible_contract_count": 1073,
   "instruments": [
     {
       "base_asset": "0G",
@@ -6323,25 +6323,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "FIXSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "FLEXSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.01",
-      "create_time_ms": 1782986749000,
-      "display_name": "FLEX_USDT PERPETUAL",
-      "instrument_id": 2059,
-      "opening_time_ms": 1782990000000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "FLEXSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -17886,7 +17867,6 @@
       "base_asset": "WOLFSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -18872,6 +18852,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-24T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-25T00:00:00Z",
   "signal_interval": "Day1"
 }
