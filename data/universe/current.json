@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-12-26T00:30:05Z",
+  "captured_at_utc": "2026-12-27T01:38:22Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1073,
   "instruments": [
@@ -4094,8 +4094,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-tradfi",
-        "mc-trade-zone-Commodities",
-        "mc-trade-zone-metalsfutures"
+        "mc-trade-zone-metalsfutures",
+        "mc-trade-zone-Commodities"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1769684930000,
@@ -18286,8 +18286,8 @@
       "category_labels": [
         "mc-trade-zone-metals",
         "mc-trade-zone-tradfi",
-        "mc-trade-zone-Commodities",
-        "mc-trade-zone-metalsfutures"
+        "mc-trade-zone-metalsfutures",
+        "mc-trade-zone-Commodities"
       ],
       "contract_size": "0.001",
       "create_time_ms": 1769999780000,
@@ -18852,6 +18852,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-25T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-26T00:00:00Z",
   "signal_interval": "Day1"
 }
