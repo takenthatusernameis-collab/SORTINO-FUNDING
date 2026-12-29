@@ -1,7 +1,7 @@
 {
-  "captured_at_utc": "2026-12-28T02:43:20Z",
+  "captured_at_utc": "2026-12-29T03:35:20Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
-  "eligible_contract_count": 1073,
+  "eligible_contract_count": 1072,
   "instruments": [
     {
       "base_asset": "0G",
@@ -1695,7 +1695,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "ASTSSTOCK_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0004"
     },
     {
       "base_asset": "ATH",
@@ -2388,7 +2388,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "BCH_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0004"
     },
     {
       "base_asset": "BEAMX",
@@ -5631,8 +5631,7 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-DeFi"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1712055825000,
@@ -5642,7 +5641,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "ENA_USDT",
-      "taker_fee_rate": "0.0"
+      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "ENJ",
@@ -6025,7 +6024,6 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-Stock",
-        "mc-trade-zone-0fees",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-ETF",
         "mc-trade-zone-stockindex"
@@ -6038,7 +6036,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "EWY_USDT",
-      "taker_fee_rate": "0.0002"
+      "taker_fee_rate": "0.0004"
     },
     {
       "base_asset": "EWZS",
@@ -6675,8 +6673,8 @@
       "base_asset": "GALA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-GameFi",
         "mc-trade-zone-layer2",
+        "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
         "mc-trade-zone-0fees"
@@ -8568,24 +8566,6 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "JELLYJELLY_USDT",
-      "taker_fee_rate": "0.0002"
-    },
-    {
-      "base_asset": "JEMSTOCK",
-      "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
-      ],
-      "contract_size": "0.01",
-      "create_time_ms": 1796209128000,
-      "display_name": "JEM_USDT PERPETUAL",
-      "instrument_id": 2609,
-      "opening_time_ms": 1796213520000,
-      "quote_asset": "USDT",
-      "settlement_asset": "USDT",
-      "symbol": "JEMSTOCK_USDT",
       "taker_fee_rate": "0.0002"
     },
     {
@@ -11037,7 +11017,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "MUSTOCK_USDT",
-      "taker_fee_rate": "0.0001"
+      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "MUU",
@@ -12974,9 +12954,7 @@
     {
       "base_asset": "POWER",
       "category": "unclassified",
-      "category_labels": [
-        "mc-trade-zone-0fees"
-      ],
+      "category_labels": [],
       "contract_size": "1.0",
       "create_time_ms": 1736320216000,
       "display_name": "POWER_USDT PERPETUAL",
@@ -12985,7 +12963,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "POWER_USDT",
-      "taker_fee_rate": "0.0"
+      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "POWR",
@@ -15857,7 +15835,6 @@
       "base_asset": "TENBSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-contract-new",
         "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
@@ -18852,6 +18829,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-27T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-28T00:00:00Z",
   "signal_interval": "Day1"
 }
