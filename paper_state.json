@@ -5,8 +5,8 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1798590981459,
-  "last_cycle_status": "DAILY_DECISION_COMPLETE",
+  "last_cycle_at_ms": 1798614407337,
+  "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1798588800000,
     "decision_time_utc": "2026-12-30T00:00:00Z",
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1798588800000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1798590981459,
+  "last_snapshot_at_ms": 1798614407337,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,9 +101,9 @@
       "costs": 5.117430481545097,
       "funding_pnl": 41.96655505670903,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 21.332457288246868,
-      "last_unrealized_pnl": 0.0,
-      "max_drawdown": -0.8004887611605974,
+      "last_nav": 20.440374450367965,
+      "last_unrealized_pnl": -0.8920828378789017,
+      "max_drawdown": -0.8088319421513147,
       "peak_nav": 106.923586923434,
       "positions": [
         {
@@ -133,8 +133,8 @@
       "costs": 7.069679718773808,
       "funding_pnl": 34.60811880857782,
       "gross_exposure_multiple": 6.954618201525367,
-      "last_nav": 26.77825282302916,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 26.21081020221311,
+      "last_unrealized_pnl": -0.5674426208160496,
       "max_drawdown": -0.9015919958058688,
       "peak_nav": 108.75476457514313,
       "positions": [
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 76,
+  "snapshot_count": 77,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
