@@ -2,7 +2,7 @@
 
 **Status:** SNAPSHOT_ONLY
 
-**Last public-data cycle:** 2026-12-30T15:02:21Z
+**Last public-data cycle:** 2026-12-30T21:15:01Z
 **Forward activation / first execution:** 2026-12-14T21:37:37Z
 **Last daily signal boundary:** 2026-12-30T00:00:00Z
 **Last completed daily candle open:** 2026-12-29T00:00:00Z
@@ -20,8 +20,8 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Metric | Equal exposure | Risk-matched inverse volatility |
 |---|---:|---:|
-| Current marked NAV (USDT) | 18.58 | 25.79 |
-| Return since activation | -81.42 | -74.21 |
+| Current marked NAV (USDT) | 19.06 | 29.80 |
+| Return since activation | -80.94 | -70.20 |
 | Realized price P&L (USDT) | -115.52 | -100.76 |
 | Realized funding cash flow (USDT) | 41.97 | 34.61 |
 | Estimated costs (USDT) | 5.12 | 7.07 |
@@ -35,10 +35,10 @@ Calculate zero-target annualized Sortino from 60 completed daily price-only retu
 
 | Slippage per traded side | Equal-exposure NAV | Inverse-vol NAV |
 |---:|---:|---:|
-| 0.0 bp (+ 8 bp fee) | 20.55 | 28.51 |
-| 2.5 bp (+ 8 bp fee) | 19.57 | 27.15 |
-| 5.0 bp (+ 8 bp fee) | 18.58 | 25.79 |
-| 10.0 bp (+ 8 bp fee) | 16.61 | 23.07 |
+| 0.0 bp (+ 8 bp fee) | 21.03 | 32.52 |
+| 2.5 bp (+ 8 bp fee) | 20.05 | 31.16 |
+| 5.0 bp (+ 8 bp fee) | 19.06 | 29.80 |
+| 10.0 bp (+ 8 bp fee) | 17.10 | 27.08 |
 
 **Strategy rule revision:** The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision.
 
