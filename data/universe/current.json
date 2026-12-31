@@ -1,12 +1,14 @@
 {
-  "captured_at_utc": "2026-12-30T00:30:27Z",
+  "captured_at_utc": "2026-12-31T01:45:14Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1073,
   "instruments": [
     {
       "base_asset": "0G",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1758123967000,
       "display_name": "0G_USDT PERPETUAL",
@@ -21,7 +23,8 @@
       "base_asset": "1000000BABYDOGE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1721892656000,
@@ -36,7 +39,9 @@
     {
       "base_asset": "1000000MOG",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1717472418000,
       "display_name": "1000000MOG_USDT PERPETUAL",
@@ -52,7 +57,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1682234025000,
@@ -67,7 +73,9 @@
     {
       "base_asset": "1000RATS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1700654083000,
       "display_name": "1000RATS_USDT PERPETUAL",
@@ -82,7 +90,8 @@
       "base_asset": "1INCH",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1608891389000,
@@ -97,7 +106,9 @@
     {
       "base_asset": "2Z",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1759231456000,
       "display_name": "2Z_USDT PERPETUAL",
@@ -111,7 +122,9 @@
     {
       "base_asset": "4",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1759399294000,
       "display_name": "4_USDT PERPETUAL",
@@ -188,7 +201,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1602819218000,
@@ -263,7 +277,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1702886488000,
@@ -278,7 +293,9 @@
     {
       "base_asset": "ACH",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1628295204000,
       "display_name": "ACH_USDT PERPETUAL",
@@ -312,7 +329,8 @@
       "base_asset": "ACT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1731304836000,
@@ -327,7 +345,9 @@
     {
       "base_asset": "ACU",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1768892111000,
       "display_name": "ACU_USDT PERPETUAL",
@@ -344,7 +364,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1594213380000,
@@ -455,7 +476,8 @@
       "base_asset": "AEON1",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-AIAGENT"
+        "mc-trade-zone-AIAGENT",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1785148866000,
@@ -472,7 +494,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1721040197000,
@@ -489,7 +512,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1710327505000,
@@ -504,7 +528,9 @@
     {
       "base_asset": "AGLD",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1630721726000,
       "display_name": "AGLD_USDT PERPETUAL",
@@ -538,7 +564,8 @@
       "base_asset": "AGT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1747377897000,
@@ -553,7 +580,9 @@
     {
       "base_asset": "AIA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1758094490000,
       "display_name": "AIA_USDT PERPETUAL",
@@ -568,7 +597,8 @@
       "base_asset": "AIGENSYN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-AIAGENT"
+        "mc-trade-zone-AIAGENT",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1777465879000,
@@ -584,7 +614,8 @@
       "base_asset": "AIN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1751608845000,
@@ -599,7 +630,9 @@
     {
       "base_asset": "AIOT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1745570460000,
       "display_name": "AIOT_USDT PERPETUAL",
@@ -613,7 +646,9 @@
     {
       "base_asset": "AIO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1755083502000,
       "display_name": "AIO_USDT PERPETUAL",
@@ -628,7 +663,8 @@
       "base_asset": "AIXBT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1733226467000,
@@ -644,9 +680,9 @@
       "base_asset": "AJINOMOTOSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-jpstocks"
       ],
       "contract_size": "0.01",
@@ -702,7 +738,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1755675381000,
@@ -718,7 +755,8 @@
       "base_asset": "AKT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1721966992000,
@@ -771,7 +809,9 @@
     {
       "base_asset": "ALCH",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1735786259000,
       "display_name": "ALCH_USDT PERPETUAL",
@@ -788,7 +828,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1595473052000,
@@ -806,7 +847,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1615940918000,
@@ -841,7 +883,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1762848464000,
@@ -874,7 +917,9 @@
     {
       "base_asset": "ALL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1754459966000,
       "display_name": "ALL_USDT PERPETUAL",
@@ -906,7 +951,9 @@
     {
       "base_asset": "ALPINE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1661147610000,
       "display_name": "ALPINE_USDT PERPETUAL",
@@ -920,7 +967,9 @@
     {
       "base_asset": "ALT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1674880480000,
       "display_name": "ALT_USDT PERPETUAL",
@@ -1150,7 +1199,8 @@
       "base_asset": "ANIME",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1737532609000,
@@ -1166,7 +1216,8 @@
       "base_asset": "ANKR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617249194000,
@@ -1260,7 +1311,8 @@
         "mc-trade-zone-0fees",
         "mc-trade-zone-web3",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1647530224000,
@@ -1295,7 +1347,8 @@
       "base_asset": "API3",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1645501359000,
@@ -1351,7 +1404,8 @@
       "base_asset": "APR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1761204625000,
@@ -1368,7 +1422,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1666073170000,
@@ -1385,7 +1440,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1679578751000,
@@ -1401,7 +1457,8 @@
       "base_asset": "ARCSOL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1734331313000,
@@ -1434,7 +1491,9 @@
     {
       "base_asset": "ARIA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1755744775000,
       "display_name": "ARIA_USDT PERPETUAL",
@@ -1471,7 +1530,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
-        "mc-trade-zone-InfoFi"
+        "mc-trade-zone-InfoFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1689671849000,
@@ -1486,7 +1546,9 @@
     {
       "base_asset": "ARK",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1692073240000,
       "display_name": "ARK_USDT PERPETUAL",
@@ -1524,7 +1586,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1634562065000,
@@ -1559,7 +1622,8 @@
       "base_asset": "ARX",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-privity"
+        "mc-trade-zone-privity",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1782101808000,
@@ -1575,7 +1639,8 @@
       "base_asset": "AR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1635912011000,
@@ -1631,7 +1696,9 @@
     {
       "base_asset": "ASR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1727662971000,
       "display_name": "ASR_USDT PERPETUAL",
@@ -1650,7 +1717,8 @@
         "mc-trade-zone-DeFi",
         "mc-trade-zone-PerpDex",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1758094519000,
@@ -1665,7 +1733,9 @@
     {
       "base_asset": "ASTR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1649925895000,
       "display_name": "ASTR_USDT PERPETUAL",
@@ -1702,7 +1772,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1718277674000,
@@ -1737,7 +1808,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1592820787000,
@@ -1752,7 +1824,9 @@
     {
       "base_asset": "AT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1761292180000,
       "display_name": "AT_USDT PERPETUAL",
@@ -1766,7 +1840,9 @@
     {
       "base_asset": "AUCTION",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1695093000000,
       "display_name": "AUCTION_USDT PERPETUAL",
@@ -1799,7 +1875,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1735810132000,
@@ -1816,7 +1893,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1600772156000,
@@ -1831,7 +1909,9 @@
     {
       "base_asset": "AVA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1733193772000,
       "display_name": "AVA_USDT PERPETUAL",
@@ -1886,7 +1966,8 @@
       "base_asset": "AVNT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-PerpDex"
+        "mc-trade-zone-PerpDex",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1757305672000,
@@ -1901,7 +1982,9 @@
     {
       "base_asset": "AWE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1747814561000,
       "display_name": "AWE_USDT PERPETUAL",
@@ -1915,7 +1998,9 @@
     {
       "base_asset": "AXIS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1792555263000,
       "display_name": "AXIS_USDT PERPETUAL",
@@ -1929,7 +2014,9 @@
     {
       "base_asset": "AXL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1709282522000,
       "display_name": "AXL_USDT PERPETUAL",
@@ -1984,7 +2071,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1605855936000,
@@ -2059,7 +2147,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1770787905000,
@@ -2075,7 +2164,8 @@
       "base_asset": "A",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1748318736000,
@@ -2091,7 +2181,8 @@
       "base_asset": "B2",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1745983187000,
@@ -2145,7 +2236,9 @@
     {
       "base_asset": "BABY",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1637164800000,
       "display_name": "BABY_USDT PERPETUAL",
@@ -2180,7 +2273,8 @@
       "base_asset": "BANANAS31",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1736866744000,
@@ -2196,8 +2290,9 @@
       "base_asset": "BANANA",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-mainly",
         "mc-trade-zone-MEME",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1721474062000,
@@ -2213,7 +2308,8 @@
       "base_asset": "BAND",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1599550192000,
@@ -2229,7 +2325,8 @@
       "base_asset": "BANK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1744960800000,
@@ -2245,7 +2342,8 @@
       "base_asset": "BAN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1731553657000,
@@ -2260,7 +2358,9 @@
     {
       "base_asset": "BARD",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1757930187000,
       "display_name": "BARD_USDT PERPETUAL",
@@ -2274,7 +2374,9 @@
     {
       "base_asset": "BASED",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1774842325000,
       "display_name": "BASED_USDT PERPETUAL",
@@ -2309,7 +2411,9 @@
     {
       "base_asset": "BAS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1755770439000,
       "display_name": "BAS_USDT PERPETUAL",
@@ -2324,7 +2428,8 @@
       "base_asset": "BAT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1595473458000,
@@ -2360,7 +2465,8 @@
       "base_asset": "BB",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1715601084000,
@@ -2378,7 +2484,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1592213413000,
@@ -2394,7 +2501,8 @@
       "base_asset": "BEAMX",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1700450026000,
@@ -2411,7 +2519,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1761983050000,
@@ -2426,7 +2535,9 @@
     {
       "base_asset": "BEL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1655198521000,
       "display_name": "BEL_USDT PERPETUAL",
@@ -2441,7 +2552,8 @@
       "base_asset": "BERA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1738747647000,
@@ -2476,7 +2588,8 @@
       "base_asset": "BIANRENSHENG",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Chinese"
+        "mc-trade-zone-Chinese",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1759812191000,
@@ -2492,7 +2605,8 @@
       "base_asset": "BICO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1639030363000,
@@ -2509,7 +2623,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1697000946000,
@@ -2545,7 +2660,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1777879153000,
@@ -2560,7 +2676,9 @@
     {
       "base_asset": "BIO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1735633618000,
       "display_name": "BIO_USDT PERPETUAL",
@@ -2574,7 +2692,9 @@
     {
       "base_asset": "BIRB",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1769588849000,
       "display_name": "BIRB_USDT PERPETUAL",
@@ -2609,9 +2729,9 @@
       "base_asset": "BIZLINKSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-twstocks"
       ],
       "contract_size": "0.001",
@@ -2646,7 +2766,9 @@
     {
       "base_asset": "BLEND",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1777016933000,
       "display_name": "BLEND_USDT PERPETUAL",
@@ -2660,7 +2782,9 @@
     {
       "base_asset": "BLESS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1758520139000,
       "display_name": "BLESS_USDT PERPETUAL",
@@ -2693,7 +2817,9 @@
     {
       "base_asset": "BLUAI",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1760701030000,
       "display_name": "BLUAI_USDT PERPETUAL",
@@ -2708,7 +2834,8 @@
       "base_asset": "BLUR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1676425899000,
@@ -2744,7 +2871,8 @@
       "base_asset": "BMT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-InfoFi"
+        "mc-trade-zone-InfoFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1741596810000,
@@ -2782,7 +2910,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
         "mc-trade-zone-CEX",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1600076857000,
@@ -2816,7 +2945,9 @@
     {
       "base_asset": "BNT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1681279064000,
       "display_name": "BNT_USDT PERPETUAL",
@@ -2832,7 +2963,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1710501643000,
@@ -2867,7 +2999,9 @@
     {
       "base_asset": "BRETT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1714138305000,
       "display_name": "BRETT_USDT PERPETUAL",
@@ -2882,7 +3016,8 @@
       "base_asset": "BREV",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-privity"
+        "mc-trade-zone-privity",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1767092756000,
@@ -2935,7 +3070,8 @@
       "base_asset": "BROCCOLIF3B",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1739963083000,
@@ -2951,7 +3087,8 @@
       "base_asset": "BROCCOLI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1739467160000,
@@ -2966,7 +3103,9 @@
     {
       "base_asset": "BR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1742466779000,
       "display_name": "BR_USDT PERPETUAL",
@@ -2981,7 +3120,8 @@
       "base_asset": "BSB",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1772612482000,
@@ -3035,7 +3175,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1592661595000,
@@ -3071,7 +3212,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.0001",
       "create_time_ms": 1591242684000,
@@ -3086,7 +3228,9 @@
     {
       "base_asset": "BTR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1756108719000,
       "display_name": "BTR_USDT PERPETUAL",
@@ -3104,7 +3248,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-DeFi",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1772427612000,
@@ -3119,7 +3264,9 @@
     {
       "base_asset": "BULLA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1749208117000,
       "display_name": "BULLA_USDT PERPETUAL",
@@ -3191,7 +3338,8 @@
       "base_asset": "B",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1747827978000,
@@ -3206,7 +3354,9 @@
     {
       "base_asset": "C98",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1627438565000,
       "display_name": "C98_USDT PERPETUAL",
@@ -3240,7 +3390,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1682482377000,
@@ -3256,7 +3407,8 @@
       "base_asset": "CAP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1782453475000,
@@ -3271,7 +3423,9 @@
     {
       "base_asset": "CARV",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1728547387000,
       "display_name": "CARV_USDT PERPETUAL",
@@ -3287,7 +3441,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1726826645000,
@@ -3323,7 +3478,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100000.0",
       "create_time_ms": 1724335573000,
@@ -3434,7 +3590,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1761913851000,
@@ -3506,7 +3663,9 @@
     {
       "base_asset": "CELO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1632485579000,
       "display_name": "CELO_USDT PERPETUAL",
@@ -3523,7 +3682,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617079031000,
@@ -3539,7 +3699,8 @@
       "base_asset": "CETUS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1683793241000,
@@ -3554,7 +3715,9 @@
     {
       "base_asset": "CFG",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1732071950000,
       "display_name": "CFG_USDT PERPETUAL",
@@ -3570,7 +3733,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-pow",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1632058613000,
@@ -3585,7 +3749,9 @@
     {
       "base_asset": "CGPT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1681188070000,
       "display_name": "CGPT_USDT PERPETUAL",
@@ -3600,7 +3766,8 @@
       "base_asset": "CHEEMS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000000.0",
       "create_time_ms": 1729852886000,
@@ -3633,7 +3800,8 @@
       "base_asset": "CHILLGUY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1732184010000,
@@ -3648,7 +3816,9 @@
     {
       "base_asset": "CHIP",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1776323151000,
       "display_name": "CHIP_USDT PERPETUAL",
@@ -3664,7 +3834,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1636086572000,
@@ -3701,7 +3872,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1613041197000,
@@ -3775,7 +3947,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1679366932000,
@@ -3791,7 +3964,8 @@
       "base_asset": "CLANKER",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1732793947000,
@@ -3807,7 +3981,8 @@
       "base_asset": "CLAUDIA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-AIAGENT"
+        "mc-trade-zone-AIAGENT",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1791784603000,
@@ -3822,7 +3997,9 @@
     {
       "base_asset": "CLO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1760337382000,
       "display_name": "CLO_USDT PERPETUAL",
@@ -3965,7 +4142,8 @@
       "base_asset": "COAI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1758680858000,
@@ -4042,7 +4220,8 @@
       "base_asset": "COLLECT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-RWA"
+        "mc-trade-zone-RWA",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1767004515000,
@@ -4059,7 +4238,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1599549920000,
@@ -4077,7 +4257,8 @@
       "category_labels": [
         "mc-trade-zone-ai",
         "mc-trade-zone-InfoFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1735796973000,
@@ -4149,7 +4330,9 @@
     {
       "base_asset": "COTI",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1615363555000,
       "display_name": "COTI_USDT PERPETUAL",
@@ -4163,7 +4346,9 @@
     {
       "base_asset": "COW",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1730876613000,
       "display_name": "COW_USDT PERPETUAL",
@@ -4196,7 +4381,8 @@
       "base_asset": "CP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1788324912000,
@@ -4295,7 +4481,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-CEX",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1636797008000,
@@ -4312,7 +4499,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1599550096000,
@@ -4466,7 +4654,8 @@
       "base_asset": "CTR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1779765235000,
@@ -4499,7 +4688,9 @@
     {
       "base_asset": "CTSI",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1635134594000,
       "display_name": "CTSI_USDT PERPETUAL",
@@ -4514,7 +4705,8 @@
       "base_asset": "CT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1790755947000,
@@ -4529,7 +4721,9 @@
     {
       "base_asset": "CVC",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1605078945000,
       "display_name": "CVC_USDT PERPETUAL",
@@ -4599,7 +4793,9 @@
     {
       "base_asset": "CVX",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1666842420000,
       "display_name": "CVX_USDT PERPETUAL",
@@ -4633,7 +4829,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1692102781000,
@@ -4669,7 +4866,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1765437790000,
@@ -4684,7 +4882,9 @@
     {
       "base_asset": "C",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1752564534000,
       "display_name": "C_USDT PERPETUAL",
@@ -4755,7 +4955,8 @@
       "base_asset": "DATA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1703129165000,
@@ -4790,8 +4991,8 @@
       "base_asset": "DECKSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.001",
@@ -4807,7 +5008,9 @@
     {
       "base_asset": "DEEP",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1728899122000,
       "display_name": "DEEP_USDT PERPETUAL",
@@ -4882,7 +5085,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1721906898000,
@@ -4898,7 +5102,8 @@
       "base_asset": "DGAI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1787636862000,
@@ -4970,7 +5175,9 @@
     {
       "base_asset": "DIA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1727663075000,
       "display_name": "DIA_USDT PERPETUAL",
@@ -5061,8 +5268,8 @@
       "base_asset": "DKSSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.001",
@@ -5115,7 +5322,8 @@
       "base_asset": "DODO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1679914939000,
@@ -5134,7 +5342,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-MEME",
         "mc-trade-zone-pow",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1603683981000,
@@ -5152,7 +5361,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-MEME",
-        "mc-trade-zone-TON"
+        "mc-trade-zone-TON",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1724671579000,
@@ -5167,7 +5377,9 @@
     {
       "base_asset": "DOLO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1745494515000,
       "display_name": "DOLO_USDT PERPETUAL",
@@ -5181,7 +5393,9 @@
     {
       "base_asset": "DOOD",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1746692420000,
       "display_name": "DOOD_USDT PERPETUAL",
@@ -5196,7 +5410,8 @@
       "base_asset": "DOS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1786424012000,
@@ -5213,7 +5428,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1598502591000,
@@ -5250,7 +5466,8 @@
       "base_asset": "DRIFT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Prediction"
+        "mc-trade-zone-Prediction",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1716290182000,
@@ -5304,7 +5521,8 @@
       "category_labels": [
         "mc-trade-zone-privity",
         "mc-trade-zone-RWA",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1641526818000,
@@ -5359,7 +5577,8 @@
       "category_labels": [
         "mc-trade-zone-DeFi",
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1631116981000,
@@ -5375,7 +5594,8 @@
       "base_asset": "DYM",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1707240186000,
@@ -5427,7 +5647,9 @@
     {
       "base_asset": "EDEN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1635251181000,
       "display_name": "EDEN_USDT PERPETUAL",
@@ -5441,7 +5663,9 @@
     {
       "base_asset": "EDGE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1743679412000,
       "display_name": "EDGE_USDT PERPETUAL",
@@ -5455,7 +5679,9 @@
     {
       "base_asset": "EDU",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1682838879000,
       "display_name": "EDU_USDT PERPETUAL",
@@ -5471,7 +5697,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1610157468000,
@@ -5507,7 +5734,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1727605508000,
@@ -5542,7 +5770,8 @@
       "base_asset": "ELSA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1768808383000,
@@ -5631,7 +5860,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1712055825000,
@@ -5650,7 +5880,8 @@
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617070431000,
@@ -5665,7 +5896,9 @@
     {
       "base_asset": "ENSO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1760410325000,
       "display_name": "ENSO_USDT PERPETUAL",
@@ -5681,7 +5914,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1636458580000,
@@ -5768,7 +6002,9 @@
     {
       "base_asset": "ERA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1752664549000,
       "display_name": "ERA_USDT PERPETUAL",
@@ -5783,7 +6019,8 @@
       "base_asset": "ESPORTS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1752912127000,
@@ -5798,7 +6035,9 @@
     {
       "base_asset": "ESP",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1770715405000,
       "display_name": "ESP_USDT PERPETUAL",
@@ -5813,7 +6052,8 @@
       "base_asset": "ETCHY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-launchpad"
+        "mc-trade-zone-launchpad",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1797244340000,
@@ -5830,7 +6070,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1592558889000,
@@ -5847,7 +6088,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1710769628000,
@@ -5863,7 +6105,8 @@
       "base_asset": "ETHW",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1660300929000,
@@ -5881,7 +6124,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1591243107000,
@@ -5915,7 +6159,9 @@
     {
       "base_asset": "EUL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1757054103000,
       "display_name": "EUL_USDT PERPETUAL",
@@ -5948,7 +6194,8 @@
       "base_asset": "EVAA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1759405310000,
@@ -6119,7 +6366,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1729825854000,
@@ -6194,7 +6442,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1675655601000,
@@ -6228,7 +6477,8 @@
       "base_asset": "FF",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1759036806000,
@@ -6244,7 +6494,8 @@
       "base_asset": "FHE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-quantum"
+        "mc-trade-zone-quantum",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1744279125000,
@@ -6259,7 +6510,9 @@
     {
       "base_asset": "FIDA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1658730412000,
       "display_name": "FIDA_USDT PERPETUAL",
@@ -6275,7 +6528,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1769068564000,
@@ -6293,7 +6547,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1602853176000,
@@ -6346,7 +6601,9 @@
     {
       "base_asset": "FLOCK",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1735296163000,
       "display_name": "FLOCK_USDT PERPETUAL",
@@ -6363,7 +6620,8 @@
       "category_labels": [
         "mc-trade-zone-MEME",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100000.0",
       "create_time_ms": 1674880667000,
@@ -6381,7 +6639,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1615250889000,
@@ -6396,7 +6655,9 @@
     {
       "base_asset": "FLUID",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1734578576000,
       "display_name": "FLUID_USDT PERPETUAL",
@@ -6412,7 +6673,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1639111636000,
@@ -6445,7 +6707,9 @@
     {
       "base_asset": "FOGO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1768057432000,
       "display_name": "FOGO_USDT PERPETUAL",
@@ -6461,7 +6725,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1762397850000,
@@ -6478,7 +6743,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1742369764000,
@@ -6531,7 +6797,8 @@
       "base_asset": "FRAX",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1768467573000,
@@ -6677,7 +6944,8 @@
       "base_asset": "F",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-PerpDex"
+        "mc-trade-zone-PerpDex",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1733386164000,
@@ -6697,7 +6965,8 @@
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1631783514000,
@@ -6712,7 +6981,9 @@
     {
       "base_asset": "GAS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1698060844000,
       "display_name": "GAS_USDT PERPETUAL",
@@ -6764,7 +7035,8 @@
       "base_asset": "GENIUS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1776136723000,
@@ -6860,7 +7132,8 @@
       "base_asset": "GIGGLE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1758529356000,
@@ -6914,7 +7187,9 @@
     {
       "base_asset": "GLM",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1708483914000,
       "display_name": "GLM_USDT PERPETUAL",
@@ -6988,7 +7263,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1647341967000,
@@ -7005,7 +7281,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-PerpDex"
+        "mc-trade-zone-PerpDex",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1664960437000,
@@ -7021,7 +7298,8 @@
       "base_asset": "GOAT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1729159808000,
@@ -7097,7 +7375,9 @@
     {
       "base_asset": "GPS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1736936783000,
       "display_name": "GPS_USDT PERPETUAL",
@@ -7112,7 +7392,8 @@
       "base_asset": "GRAM",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1781532547000,
@@ -7128,7 +7409,8 @@
       "base_asset": "GRASS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1729850300000,
@@ -7143,7 +7425,9 @@
     {
       "base_asset": "GRIFFAIN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1734331396000,
       "display_name": "GRIFFAIN_USDT PERPETUAL",
@@ -7158,7 +7442,8 @@
       "base_asset": "GRT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1608368424000,
@@ -7174,7 +7459,8 @@
       "base_asset": "GRVT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1785412537000,
@@ -7209,7 +7495,8 @@
       "base_asset": "GTC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1623376059000,
@@ -7262,7 +7549,9 @@
     {
       "base_asset": "GUN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1743162030000,
       "display_name": "GUN_USDT PERPETUAL",
@@ -7277,7 +7566,8 @@
       "base_asset": "GWEI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1768979668000,
@@ -7295,7 +7585,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-InfoFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1721906708000,
@@ -7310,7 +7601,9 @@
     {
       "base_asset": "HAEDAL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1745825646000,
       "display_name": "HAEDAL_USDT PERPETUAL",
@@ -7326,7 +7619,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-Chinese"
+        "mc-trade-zone-Chinese",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1760165091000,
@@ -7341,7 +7635,9 @@
     {
       "base_asset": "HANA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1758713810000,
       "display_name": "HANA_USDT PERPETUAL",
@@ -7375,9 +7671,9 @@
       "base_asset": "HANWHAAEROSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.0001",
@@ -7396,7 +7692,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617155502000,
@@ -7449,7 +7746,9 @@
     {
       "base_asset": "HEMI",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1756390382000,
       "display_name": "HEMI_USDT PERPETUAL",
@@ -7504,7 +7803,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1637896525000,
@@ -7635,7 +7935,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1727352209000,
@@ -7650,7 +7951,9 @@
     {
       "base_asset": "HOLO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1757489238000,
       "display_name": "HOLO_USDT PERPETUAL",
@@ -7665,7 +7968,8 @@
       "base_asset": "HOME",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1749452362000,
@@ -7698,7 +8002,9 @@
     {
       "base_asset": "HOT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1617088836000,
       "display_name": "HOT_USDT PERPETUAL",
@@ -7751,7 +8057,9 @@
     {
       "base_asset": "HUMA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1748242098000,
       "display_name": "HUMA_USDT PERPETUAL",
@@ -7822,7 +8130,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1745291332000,
@@ -7840,7 +8149,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1734604558000,
@@ -7873,7 +8183,9 @@
     {
       "base_asset": "H",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1750667439000,
       "display_name": "H_USDT PERPETUAL",
@@ -7984,7 +8296,9 @@
     {
       "base_asset": "ICNT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1751514378000,
       "display_name": "ICNT_USDT PERPETUAL",
@@ -8003,7 +8317,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1620787526000,
@@ -8018,7 +8333,9 @@
     {
       "base_asset": "IDOL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1749550457000,
       "display_name": "IDOL_USDT PERPETUAL",
@@ -8050,7 +8367,9 @@
     {
       "base_asset": "ID",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1679497023000,
       "display_name": "ID_USDT PERPETUAL",
@@ -8105,7 +8424,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.001",
       "create_time_ms": 1637743684000,
@@ -8123,7 +8443,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1637218410000,
@@ -8158,7 +8479,9 @@
     {
       "base_asset": "INIT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1744787709000,
       "display_name": "INIT_USDT PERPETUAL",
@@ -8177,7 +8500,8 @@
         "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1661146663000,
@@ -8292,7 +8616,9 @@
     {
       "base_asset": "INX",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1769775508000,
       "display_name": "INX_USDT PERPETUAL",
@@ -8306,7 +8632,9 @@
     {
       "base_asset": "IN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1754476297000,
       "display_name": "IN_USDT PERPETUAL",
@@ -8343,7 +8671,8 @@
       "base_asset": "IOST",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1602557838000,
@@ -8360,7 +8689,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1595473265000,
@@ -8378,7 +8708,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1628739301000,
@@ -8394,7 +8725,8 @@
       "base_asset": "IO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1718111471000,
@@ -8431,7 +8763,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1764056470000,
@@ -8505,7 +8838,8 @@
       "base_asset": "JASMY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1637570485000,
@@ -8540,7 +8874,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1762618406000,
@@ -8576,7 +8911,8 @@
       "base_asset": "JELLYJELLY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1738200507000,
@@ -8630,7 +8966,8 @@
       "base_asset": "JOE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1640687544000,
@@ -8703,7 +9040,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1643971488000,
@@ -8720,7 +9058,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1701969238000,
@@ -8737,7 +9076,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-PerpDex"
+        "mc-trade-zone-PerpDex",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1706718655000,
@@ -8754,7 +9094,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1730348222000,
@@ -8771,7 +9112,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-InfoFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1739969301000,
@@ -8789,7 +9131,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1669636338000,
@@ -8805,7 +9148,8 @@
       "base_asset": "KAT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1772427167000,
@@ -8822,7 +9166,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1599550599000,
@@ -8893,7 +9238,9 @@
     {
       "base_asset": "KERNEL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1744281529000,
       "display_name": "KERNEL_USDT PERPETUAL",
@@ -8908,9 +9255,9 @@
       "base_asset": "KEYENCESTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-jpstocks"
       ],
       "contract_size": "0.0001",
@@ -8944,7 +9291,9 @@
     {
       "base_asset": "KGEN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1759675618000,
       "display_name": "KGEN_USDT PERPETUAL",
@@ -8999,7 +9348,8 @@
       "category_labels": [
         "mc-trade-zone-ai",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-x402"
+        "mc-trade-zone-x402",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1761735500000,
@@ -9091,7 +9441,8 @@
       "base_asset": "KMNO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1728473364000,
@@ -9107,7 +9458,8 @@
       "base_asset": "KNC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1594275236000,
@@ -9143,7 +9495,8 @@
       "base_asset": "KOMA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1733830839000,
@@ -9255,7 +9608,8 @@
       "base_asset": "KSM",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1603352854000,
@@ -9310,8 +9664,8 @@
       "base_asset": "KYMRSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.001",
@@ -9328,7 +9682,8 @@
       "base_asset": "LAB",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1760456253000,
@@ -9382,7 +9737,8 @@
       "base_asset": "LAYER",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1739254782000,
@@ -9397,7 +9753,9 @@
     {
       "base_asset": "LA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1748945231000,
       "display_name": "LA_USDT PERPETUAL",
@@ -9413,7 +9771,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1658110741000,
@@ -9464,7 +9823,9 @@
     {
       "base_asset": "LIGHT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1758793996000,
       "display_name": "LIGHT_USDT PERPETUAL",
@@ -9478,7 +9839,9 @@
     {
       "base_asset": "LINEA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1756716185000,
       "display_name": "LINEA_USDT PERPETUAL",
@@ -9496,7 +9859,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1592820127000,
@@ -9531,7 +9895,8 @@
       "base_asset": "LISTA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1718883463000,
@@ -9569,7 +9934,8 @@
       "base_asset": "LIT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1613638797000,
@@ -9645,7 +10011,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-Chinese",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1773038959000,
@@ -9679,7 +10046,8 @@
       "base_asset": "LPT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1636517663000,
@@ -9694,7 +10062,9 @@
     {
       "base_asset": "LQTY",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1678352171000,
       "display_name": "LQTY_USDT PERPETUAL",
@@ -9749,7 +10119,8 @@
       "base_asset": "LSK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1704335109000,
@@ -9767,7 +10138,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-pow",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1592213599000,
@@ -9784,7 +10156,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1729242045000,
@@ -9799,7 +10172,9 @@
     {
       "base_asset": "LUNANEW",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1653740366000,
       "display_name": "LUNA_USDT PERPETUAL",
@@ -9814,7 +10189,8 @@
       "base_asset": "LUNC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1653564718000,
@@ -9852,7 +10228,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1670915988000,
@@ -9868,7 +10245,9 @@
       "base_asset": "MAGMA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1765866551000,
@@ -9878,7 +10257,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "MAGMA_USDT",
-      "taker_fee_rate": "0.0004"
+      "taker_fee_rate": "0.0"
     },
     {
       "base_asset": "MAGS",
@@ -9906,7 +10285,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-web3",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617249030000,
@@ -9923,7 +10303,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1705580169000,
@@ -9939,7 +10320,8 @@
       "base_asset": "MANTRA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1772610637000,
@@ -9974,7 +10356,8 @@
       "base_asset": "MARSCOIN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1785416050000,
@@ -10010,7 +10393,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1630035623000,
@@ -10047,7 +10431,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1707362232000,
@@ -10063,7 +10448,8 @@
       "base_asset": "MAV",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1687943993000,
@@ -10227,7 +10613,8 @@
       "base_asset": "MEGA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1761148716000,
@@ -10261,7 +10648,9 @@
     {
       "base_asset": "MELANIA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1737335430000,
       "display_name": "MELANIA_USDT PERPETUAL",
@@ -10314,7 +10703,8 @@
       "base_asset": "MEME",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1698999601000,
@@ -10330,7 +10720,8 @@
       "base_asset": "MERL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1713526405000,
@@ -10368,7 +10759,8 @@
       "base_asset": "METIS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1703819944000,
@@ -10384,7 +10776,8 @@
       "base_asset": "MET",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1760093814000,
@@ -10401,7 +10794,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1713172947000,
@@ -10416,7 +10810,9 @@
     {
       "base_asset": "ME",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1733737899000,
       "display_name": "ME_USDT PERPETUAL",
@@ -10432,7 +10828,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1631236701000,
@@ -10466,7 +10863,9 @@
     {
       "base_asset": "MIRA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1758797607000,
       "display_name": "MIRA_USDT PERPETUAL",
@@ -10519,7 +10918,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-RWA"
+        "mc-trade-zone-RWA",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1761565274000,
@@ -10556,7 +10956,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-CEX"
+        "mc-trade-zone-CEX",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1689589426000,
@@ -10571,7 +10972,9 @@
     {
       "base_asset": "MOCA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1720784433000,
       "display_name": "MOCA_USDT PERPETUAL",
@@ -10604,7 +11007,8 @@
       "base_asset": "MONAD",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1759900772000,
@@ -10620,7 +11024,8 @@
       "base_asset": "MOODENG",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1727326929000,
@@ -10636,7 +11041,8 @@
       "base_asset": "MORPHO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1732003704000,
@@ -10671,7 +11077,8 @@
       "base_asset": "MOVE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1733467974000,
@@ -10686,7 +11093,9 @@
     {
       "base_asset": "MOVR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1700747811000,
       "display_name": "MOVR_USDT PERPETUAL",
@@ -10933,7 +11342,9 @@
     {
       "base_asset": "MTL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1617240795000,
       "display_name": "MTL_USDT PERPETUAL",
@@ -10966,7 +11377,9 @@
     {
       "base_asset": "MUBARAK",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1742007765000,
       "display_name": "MUBARAK_USDT PERPETUAL",
@@ -11084,7 +11497,8 @@
       "category_labels": [
         "mc-trade-zone-DeFi",
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1746501198000,
@@ -11100,7 +11514,8 @@
       "base_asset": "M",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1751448234000,
@@ -11116,9 +11531,9 @@
       "base_asset": "NANYAPCBSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-twstocks"
       ],
       "contract_size": "0.01",
@@ -11172,7 +11587,9 @@
     {
       "base_asset": "NAORIS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1753710197000,
       "display_name": "NAORIS_USDT PERPETUAL",
@@ -11250,7 +11667,8 @@
         "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1602669179000,
@@ -11303,7 +11721,8 @@
       "base_asset": "NEIROCTO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1726475766000,
@@ -11339,7 +11758,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1592821140000,
@@ -11355,7 +11775,8 @@
       "base_asset": "NES",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1782295827000,
@@ -11390,7 +11811,8 @@
       "base_asset": "NEWT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1750339014000,
@@ -11462,7 +11884,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1765269457000,
@@ -11478,7 +11901,8 @@
       "base_asset": "NIL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1742540363000,
@@ -11531,7 +11955,8 @@
       "base_asset": "NIULAI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1786851532000,
@@ -11566,7 +11991,8 @@
       "base_asset": "NMR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1687341756000,
@@ -11619,7 +12045,9 @@
     {
       "base_asset": "NOM",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1759215199000,
       "display_name": "NOM_USDT PERPETUAL",
@@ -11635,7 +12063,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1715864618000,
@@ -11847,7 +12276,8 @@
       "base_asset": "NXPC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1747212491000,
@@ -11882,7 +12312,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1617327533000,
@@ -11897,7 +12328,9 @@
     {
       "base_asset": "OG",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1681099657000,
       "display_name": "OG_USDT PERPETUAL",
@@ -11913,7 +12346,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-CEX",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1602929616000,
@@ -11969,7 +12403,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-RWA",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1705754473000,
@@ -12008,7 +12443,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1616829469000,
@@ -12023,7 +12459,9 @@
     {
       "base_asset": "ONG",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1701085207000,
       "display_name": "ONG_USDT PERPETUAL",
@@ -12038,8 +12476,8 @@
       "base_asset": "ONONSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.01",
@@ -12077,7 +12515,8 @@
       "category_labels": [
         "mc-trade-zone-pow",
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1593403106000,
@@ -12093,7 +12532,8 @@
       "base_asset": "ON",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-RWA"
+        "mc-trade-zone-RWA",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1761211143000,
@@ -12128,7 +12568,9 @@
     {
       "base_asset": "OPENLEDGER",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1757087821000,
       "display_name": "OPEN_USDT PERPETUAL",
@@ -12143,7 +12585,8 @@
       "base_asset": "OPG",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DePIN"
+        "mc-trade-zone-DePIN",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1776696667000,
@@ -12159,7 +12602,8 @@
       "base_asset": "OPN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1770807588000,
@@ -12176,7 +12620,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1654048691000,
@@ -12192,7 +12637,8 @@
       "base_asset": "ORCA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1721629020000,
@@ -12230,7 +12676,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1724681631000,
@@ -12247,7 +12694,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1683529115000,
@@ -12319,7 +12767,8 @@
       "base_asset": "O",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1781691031000,
@@ -12335,9 +12784,9 @@
       "base_asset": "PANASONICSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-jpstocks"
       ],
       "contract_size": "0.01",
@@ -12373,7 +12822,9 @@
     {
       "base_asset": "PARTI",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1742886049000,
       "display_name": "PARTI_USDT PERPETUAL",
@@ -12484,7 +12935,8 @@
       "base_asset": "PEAQ",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-x402"
+        "mc-trade-zone-x402",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1731399714000,
@@ -12500,7 +12952,8 @@
       "base_asset": "PENDLE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1688372212000,
@@ -12536,7 +12989,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1734422178000,
@@ -12552,7 +13006,8 @@
       "base_asset": "PEOPLE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1637994182000,
@@ -12570,7 +13025,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000000.0",
       "create_time_ms": 1681900341000,
@@ -12661,7 +13117,8 @@
       "base_asset": "PHAROS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1777386114000,
@@ -12678,7 +13135,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1717155932000,
@@ -12713,7 +13171,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1763034684000,
@@ -12731,7 +13190,8 @@
       "category_labels": [
         "mc-trade-zone-MEME",
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1736393992000,
@@ -12748,7 +13208,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1708342118000,
@@ -12765,7 +13226,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1739511352000,
@@ -12781,7 +13243,8 @@
       "base_asset": "PLAY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1753862906000,
@@ -12835,7 +13298,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1737384364000,
@@ -12871,7 +13335,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-RWA",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1682052270000,
@@ -12889,7 +13354,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1725435422000,
@@ -12907,7 +13373,8 @@
       "category_labels": [
         "mc-trade-zone-MEME",
         "mc-trade-zone-robinhood",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1784105050000,
@@ -12923,7 +13390,8 @@
       "base_asset": "POPCAT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1712028120000,
@@ -12959,7 +13427,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1709212095000,
@@ -12974,7 +13443,9 @@
     {
       "base_asset": "POWER",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1736320216000,
       "display_name": "POWER_USDT PERPETUAL",
@@ -12988,7 +13459,9 @@
     {
       "base_asset": "POWR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1698145025000,
       "display_name": "POWR_USDT PERPETUAL",
@@ -13003,7 +13476,8 @@
       "base_asset": "PREDICT",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Prediction"
+        "mc-trade-zone-Prediction",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1792639108000,
@@ -13018,7 +13492,9 @@
     {
       "base_asset": "PRL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1774427136000,
       "display_name": "PRL_USDT PERPETUAL",
@@ -13032,7 +13508,9 @@
     {
       "base_asset": "PROM",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1702612592000,
       "display_name": "PROM_USDT PERPETUAL",
@@ -13046,7 +13524,9 @@
     {
       "base_asset": "PROVE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1754374683000,
       "display_name": "PROVE_USDT PERPETUAL",
@@ -13080,7 +13560,8 @@
       "base_asset": "PUMPFUN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-InfoFi"
+        "mc-trade-zone-InfoFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1752114584000,
@@ -13096,7 +13577,8 @@
       "base_asset": "PUNDIX",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1663141319000,
@@ -13131,7 +13613,8 @@
       "base_asset": "PYBOBO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1763608951000,
@@ -13167,7 +13650,8 @@
       "base_asset": "PYTH",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1700494512000,
@@ -13246,7 +13730,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-RWA",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1679917861000,
@@ -13281,7 +13766,8 @@
       "base_asset": "QTUM",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1593404043000,
@@ -13297,7 +13783,8 @@
       "base_asset": "Q",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1756716823000,
@@ -13333,7 +13820,8 @@
       "base_asset": "RARE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-nft"
+        "mc-trade-zone-nft",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1701085123000,
@@ -13350,7 +13838,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1765522653000,
@@ -13366,7 +13855,8 @@
       "base_asset": "RAY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1631009302000,
@@ -13461,7 +13951,8 @@
       "base_asset": "RECALL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1760424599000,
@@ -13495,7 +13986,9 @@
     {
       "base_asset": "RED",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1740485506000,
       "display_name": "RED_USDT PERPETUAL",
@@ -13531,7 +14024,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1721984965000,
@@ -13565,7 +14059,9 @@
     {
       "base_asset": "RESOLV",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1749035801000,
       "display_name": "RESOLV_USDT PERPETUAL",
@@ -13580,7 +14076,8 @@
       "base_asset": "REZ",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1714484703000,
@@ -13597,7 +14094,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1781692949000,
@@ -13613,7 +14111,8 @@
       "base_asset": "RIVER",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1758529306000,
@@ -13689,7 +14188,8 @@
       "category_labels": [
         "mc-trade-zone-ai",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1660275641000,
@@ -13726,7 +14226,8 @@
       "base_asset": "ROBO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1772025445000,
@@ -13781,7 +14282,8 @@
       "category_labels": [
         "mc-trade-zone-privity",
         "mc-trade-zone-TON",
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1640921829000,
@@ -13815,7 +14317,9 @@
     {
       "base_asset": "RPL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1679918222000,
       "display_name": "RPL_USDT PERPETUAL",
@@ -13831,7 +14335,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-RWA"
+        "mc-trade-zone-RWA",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1619621582000,
@@ -13868,7 +14373,8 @@
       "base_asset": "RUNE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1646882996000,
@@ -13903,7 +14409,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1641350758000,
@@ -13918,7 +14425,9 @@
     {
       "base_asset": "SAFE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1714395529000,
       "display_name": "SAFE_USDT PERPETUAL",
@@ -13934,7 +14443,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1712654908000,
@@ -13950,7 +14460,8 @@
       "base_asset": "SAHARA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1750424053000,
@@ -14005,7 +14516,8 @@
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1611808628000,
@@ -14020,7 +14532,9 @@
     {
       "base_asset": "SAPIEN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1755675615000,
       "display_name": "SAPIEN_USDT PERPETUAL",
@@ -14035,7 +14549,8 @@
       "base_asset": "SATS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000000.0",
       "create_time_ms": 1699603857000,
@@ -14088,7 +14603,8 @@
       "base_asset": "SCR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1729499048000,
@@ -14106,7 +14622,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1692105013000,
@@ -14121,7 +14638,9 @@
     {
       "base_asset": "SENT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1763129395000,
       "display_name": "SENT_USDT PERPETUAL",
@@ -14136,7 +14655,8 @@
       "base_asset": "SFP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1638429856000,
@@ -14190,7 +14710,8 @@
       "base_asset": "SHELL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1739450587000,
@@ -14227,7 +14748,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1620709589000,
@@ -14299,7 +14821,9 @@
     {
       "base_asset": "SIGN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1745577624000,
       "display_name": "SIGN_USDT PERPETUAL",
@@ -14334,7 +14858,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1742459594000,
@@ -14350,7 +14875,8 @@
       "base_asset": "SI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-stockmeme"
+        "mc-trade-zone-stockmeme",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1790426609000,
@@ -14427,9 +14953,9 @@
       "base_asset": "SKINNOVSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.001",
@@ -14446,7 +14972,8 @@
       "base_asset": "SKL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1607482230000,
@@ -14461,7 +14988,9 @@
     {
       "base_asset": "SKR",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1768908256000,
       "display_name": "SKR_USDT PERPETUAL",
@@ -14514,7 +15043,8 @@
       "base_asset": "SKYAI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1745157193000,
@@ -14530,7 +15060,8 @@
       "base_asset": "SKY",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1755656896000,
@@ -14567,7 +15098,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1626181919000,
@@ -14583,8 +15115,8 @@
       "base_asset": "SLSSTOCK",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
         "mc-trade-zone-usstocks"
       ],
       "contract_size": "0.1",
@@ -14600,7 +15132,9 @@
     {
       "base_asset": "SLX",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1779720061000,
       "display_name": "SLX_USDT PERPETUAL",
@@ -14796,7 +15330,8 @@
       "category_labels": [
         "mc-trade-zone-DeFi",
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-RWA"
+        "mc-trade-zone-RWA",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1619621752000,
@@ -14849,7 +15384,9 @@
     {
       "base_asset": "SOLV",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1736853330000,
       "display_name": "SOLV_USDT PERPETUAL",
@@ -14867,7 +15404,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
         "mc-trade-zone-pow",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1601014066000,
@@ -14883,7 +15421,8 @@
       "base_asset": "SOMI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1756115453000,
@@ -14899,7 +15438,8 @@
       "base_asset": "SONIC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1736139897000,
@@ -14933,7 +15473,9 @@
     {
       "base_asset": "SOONNETWORK",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1747728311000,
       "display_name": "SOON_USDT PERPETUAL",
@@ -14948,7 +15490,8 @@
       "base_asset": "SOPH",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1748243609000,
@@ -15044,7 +15587,8 @@
       "base_asset": "SPACE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1769085944000,
@@ -15079,7 +15623,9 @@
     {
       "base_asset": "SPELL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1638845840000,
       "display_name": "SPELL_USDT PERPETUAL",
@@ -15111,7 +15657,9 @@
     {
       "base_asset": "SPK",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1750133357000,
       "display_name": "SPK_USDT PERPETUAL",
@@ -15125,7 +15673,9 @@
     {
       "base_asset": "SPORTFUN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1768458734000,
       "display_name": "FUN_USDT PERPETUAL",
@@ -15180,7 +15730,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1730196039000,
@@ -15215,7 +15766,8 @@
       "base_asset": "SQD",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1736997357000,
@@ -15287,7 +15839,9 @@
     {
       "base_asset": "SSV",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1678351908000,
       "display_name": "SSV_USDT PERPETUAL",
@@ -15302,7 +15856,8 @@
       "base_asset": "STABLE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1762437575000,
@@ -15318,7 +15873,8 @@
       "base_asset": "STAR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DePIN"
+        "mc-trade-zone-DePIN",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1778737458000,
@@ -15333,7 +15889,9 @@
     {
       "base_asset": "STBL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1758035810000,
       "display_name": "STBL_USDT PERPETUAL",
@@ -15349,7 +15907,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1698225551000,
@@ -15383,7 +15942,8 @@
       "base_asset": "STO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1743661070000,
@@ -15420,7 +15980,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1708437643000,
@@ -15435,7 +15996,9 @@
     {
       "base_asset": "STRN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1796813318000,
       "display_name": "STRN_USDT PERPETUAL",
@@ -15472,7 +16035,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-web3",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1676865206000,
@@ -15490,7 +16054,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1683115171000,
@@ -15525,7 +16090,8 @@
       "base_asset": "SUN",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1601013330000,
@@ -15540,7 +16106,9 @@
     {
       "base_asset": "SUPER",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1680239124000,
       "display_name": "SUPER_USDT PERPETUAL",
@@ -15555,7 +16123,8 @@
       "base_asset": "SUSHI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1598950683000,
@@ -15570,7 +16139,9 @@
     {
       "base_asset": "SWARMS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1735814886000,
       "display_name": "SWARMS_USDT PERPETUAL",
@@ -15584,7 +16155,9 @@
     {
       "base_asset": "SXT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1746168214000,
       "display_name": "SXT_USDT PERPETUAL",
@@ -15616,7 +16189,9 @@
     {
       "base_asset": "SYRUP",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1733106742000,
       "display_name": "SYRUP_USDT PERPETUAL",
@@ -15632,7 +16207,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1736481350000,
@@ -15648,7 +16224,8 @@
       "base_asset": "TAC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-TON"
+        "mc-trade-zone-TON",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1752500095000,
@@ -15663,7 +16240,9 @@
     {
       "base_asset": "TAG",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10000.0",
       "create_time_ms": 1749435551000,
       "display_name": "TAG_USDT PERPETUAL",
@@ -15677,7 +16256,9 @@
     {
       "base_asset": "TAIKO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1717595866000,
       "display_name": "TAIKO_USDT PERPETUAL",
@@ -15729,7 +16310,9 @@
     {
       "base_asset": "TAKE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1756103679000,
       "display_name": "TAKE_USDT PERPETUAL",
@@ -15747,7 +16330,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1706670696000,
@@ -15763,7 +16347,8 @@
       "base_asset": "TA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1752821928000,
@@ -15954,7 +16539,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1602648903000,
@@ -15970,7 +16556,8 @@
       "base_asset": "THE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1732623934000,
@@ -15988,7 +16575,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1698766130000,
@@ -16024,7 +16612,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-GameFi",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1626406764000,
@@ -16136,7 +16725,8 @@
       "base_asset": "TNSR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1712593281000,
@@ -16171,7 +16761,8 @@
       "base_asset": "TOSHI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1732763648000,
@@ -16204,7 +16795,9 @@
     {
       "base_asset": "TOWNS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1754296804000,
       "display_name": "TOWNS_USDT PERPETUAL",
@@ -16277,7 +16870,7 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-PerpDex",
-        "mc-trade-zone-TON"
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1756968116000,
@@ -16293,7 +16886,8 @@
       "base_asset": "TRB",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1660547626000,
@@ -16308,7 +16902,9 @@
     {
       "base_asset": "TREE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1753696236000,
       "display_name": "TREE_USDT PERPETUAL",
@@ -16323,7 +16919,8 @@
       "base_asset": "TRIA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1770086427000,
@@ -16339,7 +16936,8 @@
       "base_asset": "TRUMPOFFICIAL",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1737171820000,
@@ -16355,7 +16953,8 @@
       "base_asset": "TRUST",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1762234288000,
@@ -16370,7 +16969,9 @@
     {
       "base_asset": "TRUTH",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1759239702000,
       "display_name": "TRUTH_USDT PERPETUAL",
@@ -16386,7 +16987,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1601812282000,
@@ -16535,7 +17137,9 @@
     {
       "base_asset": "TST",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1739025873000,
       "display_name": "TST_USDT PERPETUAL",
@@ -16588,7 +17192,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1683287158000,
@@ -16603,7 +17208,9 @@
     {
       "base_asset": "TURTLE",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1761115649000,
       "display_name": "TURTLE_USDT PERPETUAL",
@@ -16619,7 +17226,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-MEME",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1742280624000,
@@ -16672,7 +17280,9 @@
     {
       "base_asset": "TWT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1668479943000,
       "display_name": "TWT_USDT PERPETUAL",
@@ -16745,7 +17355,9 @@
     {
       "base_asset": "T",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1678864193000,
       "display_name": "T_USDT PERPETUAL",
@@ -16761,7 +17373,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-ai",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1762397008000,
@@ -16815,7 +17428,8 @@
       "base_asset": "UB",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-x402"
+        "mc-trade-zone-x402",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1757511519000,
@@ -16847,7 +17461,9 @@
     {
       "base_asset": "UMA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "0.1",
       "create_time_ms": 1636373432000,
       "display_name": "UMA_USDT PERPETUAL",
@@ -16903,7 +17519,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1600320623000,
@@ -17032,7 +17649,8 @@
       "base_asset": "USDC",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1678520797000,
@@ -17048,7 +17666,8 @@
       "base_asset": "USELESS",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-MEME"
+        "mc-trade-zone-MEME",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1747028762000,
@@ -17100,7 +17719,9 @@
     {
       "base_asset": "USTC",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1653565000000,
       "display_name": "USTC_USDT PERPETUAL",
@@ -17132,7 +17753,9 @@
     {
       "base_asset": "USUAL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1734428200000,
       "display_name": "USUAL_USDT PERPETUAL",
@@ -17147,7 +17770,8 @@
       "base_asset": "US",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1765449579000,
@@ -17183,7 +17807,8 @@
       "base_asset": "VANA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-layer2"
+        "mc-trade-zone-layer2",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1734325288000,
@@ -17217,7 +17842,9 @@
     {
       "base_asset": "VELVET",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1752131163000,
       "display_name": "VELVET_USDT PERPETUAL",
@@ -17234,7 +17861,8 @@
       "category_labels": [
         "mc-trade-zone-privity",
         "mc-trade-zone-AIAGENT",
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1796814265000,
@@ -17252,7 +17880,8 @@
       "category_labels": [
         "mc-trade-zone-RWA",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1619621849000,
@@ -17308,7 +17937,8 @@
       "category_labels": [
         "mc-trade-zone-ai",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-x402"
+        "mc-trade-zone-x402",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1730457954000,
@@ -17457,7 +18087,9 @@
     {
       "base_asset": "VTHO",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1000.0",
       "create_time_ms": 1708342282000,
       "display_name": "VTHO_USDT PERPETUAL",
@@ -17511,7 +18143,8 @@
       "base_asset": "VVV",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1738029155000,
@@ -17582,7 +18215,9 @@
     {
       "base_asset": "WAL",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1742799456000,
       "display_name": "WAL_USDT PERPETUAL",
@@ -17615,7 +18250,8 @@
       "base_asset": "WAXP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1636943424000,
@@ -17630,7 +18266,9 @@
     {
       "base_asset": "WCT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1744170689000,
       "display_name": "WCT_USDT PERPETUAL",
@@ -17703,7 +18341,9 @@
     {
       "base_asset": "WET",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1764848764000,
       "display_name": "WET_USDT PERPETUAL",
@@ -17737,7 +18377,8 @@
       "base_asset": "WIF",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1704980313000,
@@ -17775,7 +18416,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-ai",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1690190939000,
@@ -17793,7 +18435,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1755937734000,
@@ -17883,7 +18526,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-CEX",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1641304139000,
@@ -17899,7 +18543,8 @@
       "base_asset": "WOTAMALAILE",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Chinese"
+        "mc-trade-zone-Chinese",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1767925060000,
@@ -17952,7 +18597,8 @@
       "base_asset": "W",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3"
+        "mc-trade-zone-web3",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1712150474000,
@@ -17969,7 +18615,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-GameFi"
+        "mc-trade-zone-GameFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1704882871000,
@@ -17984,7 +18631,9 @@
     {
       "base_asset": "XAN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1758548279000,
       "display_name": "XAN_USDT PERPETUAL",
@@ -18057,7 +18706,8 @@
       "base_asset": "XDP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1790603273000,
@@ -18074,7 +18724,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10000.0",
       "create_time_ms": 1635998104000,
@@ -18191,7 +18842,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1603174391000,
@@ -18246,7 +18898,9 @@
     {
       "base_asset": "XNY",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "100.0",
       "create_time_ms": 1753274766000,
       "display_name": "XNY_USDT PERPETUAL",
@@ -18299,7 +18953,9 @@
     {
       "base_asset": "XPIN",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1000.0",
       "create_time_ms": 1756872952000,
       "display_name": "XPIN_USDT PERPETUAL",
@@ -18316,7 +18972,8 @@
       "category_labels": [
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1755854534000,
@@ -18352,7 +19009,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1592559058000,
@@ -18369,7 +19027,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1593403856000,
@@ -18385,7 +19044,8 @@
       "base_asset": "XVG",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1688474199000,
@@ -18400,7 +19060,9 @@
     {
       "base_asset": "XVS",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1681278877000,
       "display_name": "XVS_USDT PERPETUAL",
@@ -18450,7 +19112,9 @@
     {
       "base_asset": "YB",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1760107731000,
       "display_name": "YB_USDT PERPETUAL",
@@ -18465,7 +19129,8 @@
       "base_asset": "YFI",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.0001",
       "create_time_ms": 1598867385000,
@@ -18483,7 +19148,8 @@
       "category_labels": [
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
-        "mc-trade-zone-metaverse"
+        "mc-trade-zone-metaverse",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1637218531000,
@@ -18498,7 +19164,9 @@
     {
       "base_asset": "ZAMA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1767949214000,
       "display_name": "ZAMA_USDT PERPETUAL",
@@ -18512,7 +19180,9 @@
     {
       "base_asset": "ZBT",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1760602811000,
       "display_name": "ZBT_USDT PERPETUAL",
@@ -18532,7 +19202,8 @@
         "mc-trade-zone-privity",
         "mc-trade-zone-layer2",
         "mc-trade-zone-pow",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1593403552000,
@@ -18550,7 +19221,8 @@
       "category_labels": [
         "mc-trade-zone-pow",
         "mc-trade-zone-web3",
-        "mc-trade-zone-0fees"
+        "mc-trade-zone-0fees",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1606210222000,
@@ -18566,7 +19238,8 @@
       "base_asset": "ZEREBRO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-ai"
+        "mc-trade-zone-ai",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1734060698000,
@@ -18582,7 +19255,8 @@
       "base_asset": "ZEST",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-DeFi"
+        "mc-trade-zone-DeFi",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1779189244000,
@@ -18598,7 +19272,8 @@
       "base_asset": "ZETA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1706762461000,
@@ -18614,9 +19289,9 @@
       "base_asset": "ZHENDINGSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-twstocks"
       ],
       "contract_size": "0.01",
@@ -18671,7 +19346,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-mainly",
-        "mc-trade-zone-pow"
+        "mc-trade-zone-pow",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1603252052000,
@@ -18704,7 +19380,9 @@
     {
       "base_asset": "ZKC",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "1.0",
       "create_time_ms": 1757907443000,
       "display_name": "ZKC_USDT PERPETUAL",
@@ -18719,7 +19397,8 @@
       "base_asset": "ZKP",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-privity"
+        "mc-trade-zone-privity",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1766056545000,
@@ -18734,7 +19413,9 @@
     {
       "base_asset": "ZKSYNC",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1718623625000,
       "display_name": "ZK_USDT PERPETUAL",
@@ -18767,7 +19448,9 @@
     {
       "base_asset": "ZORA",
       "category": "unclassified",
-      "category_labels": [],
+      "category_labels": [
+        "mc-trade-zone-crypto"
+      ],
       "contract_size": "10.0",
       "create_time_ms": 1745312875000,
       "display_name": "ZORA_USDT PERPETUAL",
@@ -18782,7 +19465,8 @@
       "base_asset": "ZRO",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1718892656000,
@@ -18799,7 +19483,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-layer2",
-        "mc-trade-zone-mainly"
+        "mc-trade-zone-mainly",
+        "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1599901766000,
@@ -18849,6 +19534,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-29T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-30T00:00:00Z",
   "signal_interval": "Day1"
 }
