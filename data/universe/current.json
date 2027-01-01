@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-12-31T01:45:14Z",
+  "captured_at_utc": "2027-01-01T02:55:08Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1073,
   "instruments": [
@@ -3223,7 +3223,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "BTC_USDT",
-      "taker_fee_rate": "0.0001"
+      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "BTR",
@@ -5877,10 +5877,10 @@
       "base_asset": "ENJ",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-mainly",
         "mc-trade-zone-GameFi",
         "mc-trade-zone-nft",
         "mc-trade-zone-metaverse",
-        "mc-trade-zone-mainly",
         "mc-trade-zone-crypto"
       ],
       "contract_size": "1.0",
@@ -6176,7 +6176,6 @@
       "base_asset": "EUR",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-web3",
         "mc-trade-zone-tradfi",
         "mc-trade-zone-Forex"
       ],
@@ -7839,10 +7838,9 @@
       "base_asset": "HK0992",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-Stock",
-        "mc-trade-zone-DeFi",
-        "mc-trade-zone-0fees",
         "mc-trade-zone-tradfi",
+        "mc-trade-zone-Stock",
+        "mc-trade-zone-0fees",
         "mc-trade-zone-hkstocks"
       ],
       "contract_size": "0.01",
@@ -8160,7 +8158,7 @@
       "quote_asset": "USDT",
       "settlement_asset": "USDT",
       "symbol": "HYPE_USDT",
-      "taker_fee_rate": "0.0001"
+      "taker_fee_rate": "0.0002"
     },
     {
       "base_asset": "HYUNDAISTOCK",
@@ -11303,9 +11301,9 @@
       "base_asset": "MSTRSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-CryptoConcepts",
         "mc-trade-zone-usstocks"
       ],
@@ -19534,6 +19532,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-30T00:00:00Z",
+  "signal_bar_open_utc": "2026-12-31T00:00:00Z",
   "signal_interval": "Day1"
 }
