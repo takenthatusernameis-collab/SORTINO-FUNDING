@@ -5,8 +5,8 @@
   "activation_timestamp_source": "first paper execution",
   "created_at_utc": "2026-12-14T21:32:36Z",
   "initial_nav": 100.0,
-  "last_cycle_at_ms": 1798848578174,
-  "last_cycle_status": "DAILY_DECISION_COMPLETE",
+  "last_cycle_at_ms": 1798869326148,
+  "last_cycle_status": "SNAPSHOT_ONLY",
   "last_decision": {
     "decision_time_ms": 1798848000000,
     "decision_time_utc": "2027-01-02T00:00:00Z",
@@ -50,7 +50,7 @@
   "last_previous_strategy_decision": null,
   "last_processed_bar_ms": 1798848000000,
   "last_processed_week_ms": 0,
-  "last_snapshot_at_ms": 1798848578174,
+  "last_snapshot_at_ms": 1798869326148,
   "latest_breadth": {
     "candle_errors": 0,
     "funding_cost_coverage_multiple": 1.5,
@@ -101,8 +101,8 @@
       "costs": 5.379683821303262,
       "funding_pnl": 42.59470147918691,
       "gross_exposure_multiple": 2.0,
-      "last_nav": 15.621292965363038,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 15.099789856336947,
+      "last_unrealized_pnl": -0.5215031090260895,
       "max_drawdown": -0.8732948197220569,
       "peak_nav": 106.923586923434,
       "positions": [
@@ -133,8 +133,8 @@
       "costs": 7.698452612954878,
       "funding_pnl": 35.295277550998016,
       "gross_exposure_multiple": 1.9664074954980588,
-      "last_nav": 25.719552431759322,
-      "last_unrealized_pnl": 0.0,
+      "last_nav": 24.895840283798456,
+      "last_unrealized_pnl": -0.8237121479608649,
       "max_drawdown": -0.9015919958058688,
       "peak_nav": 108.75476457514313,
       "positions": [
@@ -174,7 +174,7 @@
   "previous_strategy_breadth": null,
   "previous_strategy_id": "sortino60d-price-sortino-funding-cost-coverage-1_5x-single-perpetual-v5",
   "schema_version": 1,
-  "snapshot_count": 87,
+  "snapshot_count": 88,
   "strategy_id": "sortino60d-price-sortino-side-average-funding-cost-coverage-1_5x-single-perpetual-v6",
   "strategy_migration_time_utc": "2026-12-15T19:59:26Z",
   "strategy_revision_note": "The next normal daily decision will use Sortino-first queues plus side-specific above-average projected funding income and the existing 1.5x round-trip cost-coverage floor. Existing positions and the daily watermark were preserved during this code revision."
