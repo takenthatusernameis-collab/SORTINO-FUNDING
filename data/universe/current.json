@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2027-01-01T02:55:08Z",
+  "captured_at_utc": "2027-01-02T00:03:57Z",
   "eligibility": "active cross-margin perpetual; USDT quote and settlement; all categories",
   "eligible_contract_count": 1073,
   "instruments": [
@@ -829,7 +829,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1595473052000,
@@ -2148,7 +2149,8 @@
       "category_labels": [
         "mc-trade-zone-privity",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1770787905000,
@@ -3591,7 +3593,8 @@
       "category_labels": [
         "mc-trade-zone-mainly",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1761913851000,
@@ -3948,7 +3951,8 @@
         "mc-trade-zone-mainly",
         "mc-trade-zone-quantum",
         "mc-trade-zone-pow",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "1000.0",
       "create_time_ms": 1679366932000,
@@ -4516,11 +4520,12 @@
       "base_asset": "CRWDSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-aiapplicationlayer",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1771923546000,
@@ -4557,12 +4562,13 @@
       "base_asset": "CSCOSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-antconcept",
         "mc-trade-zone-cpo",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1763986825000,
@@ -4846,10 +4852,11 @@
       "base_asset": "CYPHSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1789721622000,
@@ -4972,10 +4979,11 @@
       "base_asset": "DDOGSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1782880746000,
@@ -5522,7 +5530,8 @@
         "mc-trade-zone-privity",
         "mc-trade-zone-RWA",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1641526818000,
@@ -6494,7 +6503,8 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-quantum",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1744279125000,
@@ -6866,10 +6876,11 @@
       "base_asset": "FTNTSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1785921153000,
@@ -8499,7 +8510,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-web3",
         "mc-trade-zone-nft",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1661146663000,
@@ -11666,7 +11678,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-ai",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1602669179000,
@@ -11790,10 +11803,11 @@
       "base_asset": "NETSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1785750773000,
@@ -11883,7 +11897,8 @@
       "category_labels": [
         "mc-trade-zone-privity",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "100.0",
       "create_time_ms": 1765269457000,
@@ -12380,10 +12395,11 @@
       "base_asset": "OKTASTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.001",
       "create_time_ms": 1788184799000,
@@ -12801,11 +12817,12 @@
       "base_asset": "PANWSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
         "mc-trade-zone-aiapplicationlayer",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1771923665000,
@@ -13889,10 +13906,11 @@
       "base_asset": "RBRKSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1785921486000,
@@ -14279,9 +14297,9 @@
       "category": "unclassified",
       "category_labels": [
         "mc-trade-zone-privity",
-        "mc-trade-zone-TON",
         "mc-trade-zone-layer2",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1640921829000,
@@ -15979,7 +15997,8 @@
         "mc-trade-zone-quantum",
         "mc-trade-zone-layer2",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "1.0",
       "create_time_ms": 1708437643000,
@@ -16329,7 +16348,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-ai",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1706670696000,
@@ -19163,7 +19183,8 @@
       "base_asset": "ZAMA",
       "category": "unclassified",
       "category_labels": [
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "10.0",
       "create_time_ms": 1767949214000,
@@ -19201,7 +19222,8 @@
         "mc-trade-zone-layer2",
         "mc-trade-zone-pow",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "0.01",
       "create_time_ms": 1593403552000,
@@ -19220,7 +19242,8 @@
         "mc-trade-zone-pow",
         "mc-trade-zone-web3",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-crypto"
+        "mc-trade-zone-crypto",
+        "mc-trade-zone-pqc"
       ],
       "contract_size": "0.1",
       "create_time_ms": 1606210222000,
@@ -19498,10 +19521,11 @@
       "base_asset": "ZSSTOCK",
       "category": "unclassified",
       "category_labels": [
+        "mc-trade-zone-tradfi",
         "mc-trade-zone-Stock",
         "mc-trade-zone-0fees",
-        "mc-trade-zone-tradfi",
-        "mc-trade-zone-usstocks"
+        "mc-trade-zone-usstocks",
+        "mc-trade-zone-cybersecurity"
       ],
       "contract_size": "0.001",
       "create_time_ms": 1788342072000,
@@ -19532,6 +19556,6 @@
       "taker_fee_rate": "0.0002"
     }
   ],
-  "signal_bar_open_utc": "2026-12-31T00:00:00Z",
+  "signal_bar_open_utc": "2027-01-01T00:00:00Z",
   "signal_interval": "Day1"
 }
